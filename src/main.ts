@@ -2,6 +2,7 @@ import './ui/styles.css';
 import { SoundManager } from './audio/soundManager';
 import { clamp } from './core/math';
 import { RaceSimulation } from './core/simulation';
+import { RaceRecorder } from './recording/raceRecorder';
 import { RaceWebGPUApp } from './render/webgpuApp';
 import { NameplateMode, RaceConfig } from './types';
 import { FinishModal } from './ui/FinishModal';
@@ -10,11 +11,13 @@ import { SetupModal } from './ui/SetupModal';
 
 const FIXED_DT = 1 / 60;
 const HUD_INTERVAL_SEC = 0.065; // ~15Hz DOM 갱신
+const FINISH_RECORD_TAIL_SEC = 10; // 추첨 종료 후 추가 녹화 시간(초)
 
 class RaceRaffleController {
   private readonly canvas: HTMLCanvasElement;
   private readonly app: RaceWebGPUApp;
   private readonly sound = new SoundManager();
+  private readonly recorder: RaceRecorder;
   private readonly setupModal: SetupModal;
   private readonly finishModal: FinishModal;
   private readonly hud: HudOverlay;
@@ -55,10 +58,18 @@ class RaceRaffleController {
       onSetSpeed: (s) => { this.speedScale = s; },
       onCycleNameplates: () => this.cycleNameplates(),
       onToggleMute: () => this.toggleMute(),
+      onStopAndSaveRecording: () => this.recorder.stopAndDownload(),
       onRestart: () => { void this.restartRace(); },
       onOpenSetup: () => this.openSetup(),
     });
     this.hud.setVisible(false);
+
+    this.recorder = new RaceRecorder((snap) => {
+      this.hud.updateRecording(snap);
+      if (this.finishModal.isOpen) {
+        this.finishModal.updateRecording(snap);
+      }
+    });
 
     this.bindInputs();
   }
@@ -72,6 +83,11 @@ class RaceRaffleController {
   }
 
   private openSetup(): void {
+    if (this.recorder.isFinishing) {
+      this.recorder.stopAndDownload();
+    } else {
+      this.recorder.cancel();
+    }
     this.inSetup = true;
     this.paused = false;
     this.finishModal.hide();
@@ -86,6 +102,12 @@ class RaceRaffleController {
     if (this.isLoadingRace) return;
     this.isLoadingRace = true;
     try {
+      if (this.recorder.isFinishing) {
+        this.recorder.stopAndDownload();
+      } else {
+        this.recorder.cancel();
+      }
+
       const nextConfig: RaceConfig = { ...cfg };
       await this.sound.unlockAndInit();
 
@@ -111,6 +133,23 @@ class RaceRaffleController {
       this.sound.startBgm();
       this.nextFrameMs = 0;
       this.lastRenderMs = 0;
+
+      if (nextConfig.recordVideo) {
+        const audioStream = await this.sound.getRecordingAudioStream();
+        const started = this.recorder.start(nextConfig.targetFps, audioStream);
+        if (started) {
+          this.recorder.updateOverlay(
+            nextSim,
+            nextConfig,
+            this.app.cameraDirector,
+            this.showHud,
+            false,
+            this.paused,
+            this.speedScale,
+          );
+          this.recorder.captureFrame(this.canvas);
+        }
+      }
     } catch (err) {
       console.error('경주 시작 오류:', err);
       alert(`경주 시작 중 오류가 발생했습니다:\n${String(err)}`);
@@ -133,6 +172,7 @@ class RaceRaffleController {
     if (this.inSetup) return;
     this.paused = !this.paused;
     this.sound.setPaused(this.paused);
+    this.recorder.setPaused(this.paused);
   }
 
   private toggleMute(): void {
@@ -241,6 +281,7 @@ class RaceRaffleController {
         case 'KeyH':
           this.showHud = !this.showHud;
           this.hud.setVisible(this.showHud);
+          this.hudAccumulator = 0;
           break;
         case 'KeyN':
           this.cycleNameplates();
@@ -314,6 +355,32 @@ class RaceRaffleController {
       console.error('프레임 렌더링 오류:', err);
     }
 
+    let overlayUpdated = false;
+    if (sim.phase === 'FINISHED' && !this.finishModal.isOpen) {
+      this.recorder.markRaceFinished(FINISH_RECORD_TAIL_SEC);
+      this.finishModal.show(
+        sim,
+        config,
+        {
+          onRestart: () => { void this.restartRace(); },
+          onOpenSetup: () => this.openSetup(),
+          onStopAndSaveRecording: () => this.recorder.stopAndDownload(),
+          onRedownloadRecording: () => this.recorder.redownloadLast(),
+        },
+        this.recorder.getSnapshot(),
+      );
+      this.recorder.updateOverlay(
+        sim,
+        config,
+        this.app.cameraDirector,
+        this.showHud,
+        true,
+        this.paused,
+        this.speedScale,
+      );
+      overlayUpdated = true;
+    }
+
     this.hudAccumulator -= fixedFrameDt;
     if (this.hudAccumulator <= 0) {
       this.hudAccumulator = HUD_INTERVAL_SEC;
@@ -325,18 +392,27 @@ class RaceRaffleController {
         this.speedScale,
         this.sound.muted,
       );
+      if (!overlayUpdated) {
+        this.recorder.updateOverlay(
+          sim,
+          config,
+          this.app.cameraDirector,
+          this.showHud,
+          this.finishModal.isOpen,
+          this.paused,
+          this.speedScale,
+        );
+      }
     }
 
-    if (sim.phase === 'FINISHED' && !this.finishModal.isOpen) {
-      this.finishModal.show(sim, config, {
-        onRestart: () => { void this.restartRace(); },
-        onOpenSetup: () => this.openSetup(),
-      });
+    if (this.recorder.isActive) {
+      this.recorder.captureFrame(this.canvas);
     }
   };
 
   dispose(): void {
     cancelAnimationFrame(this.rafId);
+    this.recorder.dispose();
     this.app.dispose();
   }
 }

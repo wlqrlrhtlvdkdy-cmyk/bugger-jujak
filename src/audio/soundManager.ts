@@ -13,6 +13,7 @@ export class SoundManager {
   private bgmGain: GainNode | null = null;
   private bgmAudio: HTMLAudioElement | null = null;
   private bgmSourceNode: MediaElementAudioSourceNode | null = null;
+  private recordDest: MediaStreamAudioDestinationNode | null = null;
 
   private ppyongBuffers: AudioBuffer[] = [];
   private honkBuffers: AudioBuffer[] = [];
@@ -243,5 +244,30 @@ export class SoundManager {
     this.muted = !this.muted;
     if (this.masterGain) this.masterGain.gain.value = this.muted ? 0 : 1;
     return this.muted;
+  }
+
+  /**
+   * 녹화(MediaRecorder)용 오디오 스트림 반환
+   * - AudioContext가 running 상태일 때만 반환하여 MediaRecorder 정지/블로킹 방지
+   */
+  async getRecordingAudioStream(): Promise<MediaStream | null> {
+    if (!this.ctx || !this.masterGain) return null;
+    if (this.ctx.state === 'suspended') {
+      try {
+        await Promise.race([
+          this.ctx.resume(),
+          new Promise<void>((resolve) => setTimeout(resolve, 200)),
+        ]);
+      } catch {
+        return null;
+      }
+    }
+    if (this.ctx.state !== 'running') return null;
+
+    if (!this.recordDest) {
+      this.recordDest = this.ctx.createMediaStreamDestination();
+      this.masterGain.connect(this.recordDest);
+    }
+    return this.recordDest.stream;
   }
 }

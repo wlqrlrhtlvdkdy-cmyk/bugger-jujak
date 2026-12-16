@@ -61,6 +61,7 @@ export interface RaceConfig {
   nameplateMode: NameplateMode;
   qualityPreset: QualityPreset;
   targetFps: TargetFps;
+  recordVideo: boolean;
   trackSeed?: number;
 }
 

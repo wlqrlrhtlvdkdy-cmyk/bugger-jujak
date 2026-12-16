@@ -1,5 +1,6 @@
 import { clamp } from '../core/math';
 import { RaceSimulation } from '../core/simulation';
+import { RecordingSnapshot } from '../recording/raceRecorder';
 import { CameraDirector } from '../render/cameraDirector';
 import { NameplateMode, RACER_STATE, RaceConfig } from '../types';
 
@@ -10,6 +11,7 @@ export interface HudActions {
   onSetSpeed: (scale: number) => void;
   onCycleNameplates: () => void;
   onToggleMute: () => void;
+  onStopAndSaveRecording: () => void;
   onRestart: () => void;
   onOpenSetup: () => void;
 }
@@ -37,6 +39,10 @@ export class HudOverlay {
   private btnPause!: HTMLButtonElement;
   private btnMute!: HTMLButtonElement;
   private btnLabels!: HTMLButtonElement;
+  private btnRecStop!: HTMLButtonElement;
+  private recBadgeEl!: HTMLElement;
+  private recDotEl!: HTMLElement;
+  private recTextEl!: HTMLElement;
   private speedBtns: HTMLButtonElement[] = [];
 
   // Zero-DOM-Churn 재사용 노드 풀 (innerHTML 0회!)
@@ -69,6 +75,11 @@ export class HudOverlay {
         <canvas class="hud-progress-canvas" id="hud-prog" width="352" height="18"></canvas>
       </div>
 
+      <div class="hud-rec-badge" id="hud-rec-badge" style="display:none">
+        <span class="rec-dot" id="hud-rec-dot"></span>
+        <span id="hud-rec-text">REC 00:00</span>
+      </div>
+
       <div class="hud-panel hud-leaderboard">
         <div class="hud-lb-title" id="hud-lb-title">📊 실시간 순위</div>
         <div class="hud-lb-list" id="hud-lb-list"></div>
@@ -96,6 +107,7 @@ export class HudOverlay {
           <button class="hud-mini-btn" data-spd="4">4x</button>
           <button class="hud-mini-btn" id="hbtn-labels">🏷 스마트</button>
           <button class="hud-mini-btn" id="hbtn-mute">🔊</button>
+          <button class="hud-mini-btn rec-stop" id="hbtn-rec-stop" style="display:none">⏹ 녹화 저장</button>
           <button class="hud-mini-btn" id="hbtn-restart">🔄 재추첨</button>
           <button class="hud-mini-btn" id="hbtn-setup">⚙ 설정</button>
         </div>
@@ -118,12 +130,17 @@ export class HudOverlay {
     this.btnPause = this.root.querySelector('#hbtn-pause')!;
     this.btnMute = this.root.querySelector('#hbtn-mute')!;
     this.btnLabels = this.root.querySelector('#hbtn-labels')!;
+    this.btnRecStop = this.root.querySelector('#hbtn-rec-stop')!;
+    this.recBadgeEl = this.root.querySelector('#hud-rec-badge')!;
+    this.recDotEl = this.root.querySelector('#hud-rec-dot')!;
+    this.recTextEl = this.root.querySelector('#hud-rec-text')!;
     this.speedBtns = Array.from(this.root.querySelectorAll<HTMLButtonElement>('[data-spd]'));
 
     this.root.querySelector('#hbtn-cam')!.addEventListener('click', () => this.actions.onCycleCamera());
     this.btnPause.addEventListener('click', () => this.actions.onTogglePause());
     this.btnLabels.addEventListener('click', () => this.actions.onCycleNameplates());
     this.btnMute.addEventListener('click', () => this.actions.onToggleMute());
+    this.btnRecStop.addEventListener('click', () => this.actions.onStopAndSaveRecording());
     this.root.querySelector('#hbtn-restart')!.addEventListener('click', () => this.actions.onRestart());
     this.root.querySelector('#hbtn-setup')!.addEventListener('click', () => this.actions.onOpenSetup());
 
@@ -168,6 +185,51 @@ export class HudOverlay {
   setVisible(v: boolean): void {
     this.visible = v;
     this.root.style.display = v ? 'block' : 'none';
+  }
+
+  updateRecording(snap: RecordingSnapshot): void {
+    const mins = Math.floor(snap.elapsedSec / 60);
+    const secs = Math.floor(snap.elapsedSec % 60);
+    const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+    this.recBadgeEl.classList.remove('saved', 'error', 'paused');
+    this.recDotEl.style.display = 'inline-block';
+
+    if (snap.state === 'recording') {
+      this.recBadgeEl.style.display = 'inline-flex';
+      this.btnRecStop.style.display = 'inline-block';
+      if (snap.paused) {
+        this.recBadgeEl.classList.add('paused');
+        this.recTextEl.textContent = `REC 일시정지 ${timeStr}`;
+      } else {
+        this.recTextEl.textContent = `REC ${timeStr}`;
+      }
+    } else if (snap.state === 'finishing') {
+      const rem = Math.max(1, Math.ceil(snap.remainingTailSec));
+      this.recBadgeEl.style.display = 'inline-flex';
+      this.btnRecStop.style.display = 'inline-block';
+      this.recTextEl.textContent = `REC 종료까지 ${rem}초`;
+    } else if (snap.state === 'saving') {
+      this.recBadgeEl.style.display = 'inline-flex';
+      this.btnRecStop.style.display = 'none';
+      this.recDotEl.style.display = 'none';
+      this.recTextEl.textContent = '⏳ 녹화 파일 저장 중...';
+    } else if (snap.state === 'saved') {
+      this.recBadgeEl.style.display = 'inline-flex';
+      this.recBadgeEl.classList.add('saved');
+      this.btnRecStop.style.display = 'none';
+      this.recDotEl.style.display = 'none';
+      this.recTextEl.textContent = '✅ 녹화 저장 완료';
+    } else if (snap.state === 'error') {
+      this.recBadgeEl.style.display = 'inline-flex';
+      this.recBadgeEl.classList.add('error');
+      this.btnRecStop.style.display = 'none';
+      this.recDotEl.style.display = 'none';
+      this.recTextEl.textContent = '⚠ 녹화 오류';
+    } else {
+      this.recBadgeEl.style.display = 'none';
+      this.btnRecStop.style.display = 'none';
+    }
   }
 
   update(

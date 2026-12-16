@@ -350,6 +350,73 @@ html, body {
   color: #fff;
 }
 
+.hud-mini-btn.rec-stop {
+  background: rgba(205, 44, 54, 0.92);
+  border-color: #ff9aa0;
+  color: #fff;
+}
+
+.hud-mini-btn.rec-stop:hover {
+  background: rgba(230, 56, 68, 0.98);
+}
+
+/* 녹화 상태 배지 */
+.hud-rec-badge {
+  position: absolute;
+  top: 140px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(34, 14, 24, 0.9);
+  border: 1.5px solid rgba(255, 92, 92, 0.85);
+  color: #ffd7d7;
+  font-size: 12.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
+}
+
+.hud-rec-badge.paused {
+  border-color: rgba(255, 200, 92, 0.85);
+  color: #ffe8a3;
+}
+
+.hud-rec-badge.saved {
+  background: rgba(16, 38, 28, 0.9);
+  border-color: rgba(110, 247, 178, 0.78);
+  color: #a6ffd2;
+}
+
+.hud-rec-badge.error {
+  background: rgba(48, 20, 20, 0.92);
+  border-color: rgba(255, 130, 100, 0.85);
+  color: #ffb09c;
+}
+
+.rec-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff4242;
+  box-shadow: 0 0 8px rgba(255, 66, 66, 0.9);
+  animation: recBlink 1s infinite ease-in-out;
+}
+
+.hud-rec-badge.paused .rec-dot {
+  background: #ffc952;
+  box-shadow: none;
+  animation: none;
+}
+
+@keyframes recBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
 /* ==================== Modals ==================== */
 .modal-backdrop {
   position: absolute;
@@ -534,6 +601,39 @@ html, body {
   accent-color: #f27922;
 }
 
+.toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  background: #181426;
+  border: 1.5px solid #3f355e;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #dcd6f7;
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s;
+}
+
+.toggle-chip:has(input:checked) {
+  background: rgba(220, 56, 68, 0.2);
+  border-color: rgba(255, 114, 114, 0.85);
+  color: #ffe3e3;
+}
+
+.toggle-chip.disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.toggle-chip input {
+  width: 15px;
+  height: 15px;
+  accent-color: #ff4d57;
+  cursor: pointer;
+}
+
 .setup-footer {
   padding: 14px 20px;
   background: #1b1727;
@@ -645,6 +745,75 @@ html, body {
   text-align: center;
   font-size: 12.5px;
   color: #ff9191;
+}
+
+.finish-rec-banner {
+  margin-top: 12px;
+  padding: 9px 13px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: rgba(44, 24, 36, 0.88);
+  border: 1.5px solid rgba(255, 108, 108, 0.65);
+  color: #ffd8d8;
+}
+
+.finish-rec-banner.saved {
+  background: rgba(20, 44, 34, 0.9);
+  border-color: rgba(110, 247, 178, 0.62);
+  color: #b7ffdb;
+}
+
+.finish-rec-banner.error {
+  background: rgba(54, 24, 20, 0.92);
+  border-color: rgba(255, 146, 108, 0.7);
+  color: #ffc3ad;
+}
+
+.finish-rec-text {
+  flex: 1 1 220px;
+  min-width: 0;
+  word-break: break-all;
+}
+
+.finish-rec-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.rec-inline-btn {
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  color: #fff;
+}
+
+.rec-inline-btn.stop {
+  background: #d63542;
+  border-color: #ff9aa0;
+}
+
+.rec-inline-btn.stop:hover {
+  background: #eb4653;
+}
+
+.rec-inline-btn.download {
+  background: #278a5b;
+  border-color: #7df2b8;
+}
+
+.rec-inline-btn.download:hover {
+  background: #31a36d;
 }
 
 .finish-actions {

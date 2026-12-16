@@ -1,14 +1,21 @@
 import { RaceSimulation } from '../core/simulation';
+import { RecordingSnapshot } from '../recording/raceRecorder';
 import { RaceConfig } from '../types';
 
 export interface FinishModalActions {
   onRestart: () => void;
   onOpenSetup: () => void;
+  onStopAndSaveRecording?: () => void;
+  onRedownloadRecording?: () => void;
 }
 
 export class FinishModal {
   private readonly container: HTMLElement;
   private overlay: HTMLDivElement | null = null;
+  private recBannerEl: HTMLDivElement | null = null;
+  private recTextEl: HTMLSpanElement | null = null;
+  private recStopBtn: HTMLButtonElement | null = null;
+  private recDownloadBtn: HTMLButtonElement | null = null;
 
   constructor(container: HTMLElement) {
     this.container = container;
@@ -18,7 +25,12 @@ export class FinishModal {
     return this.overlay !== null;
   }
 
-  show(sim: RaceSimulation, config: RaceConfig, actions: FinishModalActions): void {
+  show(
+    sim: RaceSimulation,
+    config: RaceConfig,
+    actions: FinishModalActions,
+    initialRecording?: RecordingSnapshot,
+  ): void {
     if (this.overlay) return;
 
     const backdrop = document.createElement('div');
@@ -57,6 +69,13 @@ export class FinishModal {
         </div>
         <div class="winner-scroll">${winnersHtml}</div>
         ${elimHtml}
+        <div class="finish-rec-banner" id="finish-rec-banner" style="display:none">
+          <span class="finish-rec-text" id="finish-rec-text"></span>
+          <div class="finish-rec-btns">
+            <button type="button" class="rec-inline-btn stop" id="fbtn-rec-stop" style="display:none">⏹ 지금 바로 저장</button>
+            <button type="button" class="rec-inline-btn download" id="fbtn-rec-dl" style="display:none">⬇ 다시 다운로드</button>
+          </div>
+        </div>
         <div class="finish-actions">
           <button type="button" class="action-btn primary" id="fbtn-restart">🔄 바로 다시 추첨 [R]</button>
           <button type="button" class="action-btn" id="fbtn-copy">📋 결과 복사</button>
@@ -68,6 +87,21 @@ export class FinishModal {
 
     this.container.appendChild(backdrop);
     this.overlay = backdrop;
+    this.recBannerEl = backdrop.querySelector<HTMLDivElement>('#finish-rec-banner');
+    this.recTextEl = backdrop.querySelector<HTMLSpanElement>('#finish-rec-text');
+    this.recStopBtn = backdrop.querySelector<HTMLButtonElement>('#fbtn-rec-stop');
+    this.recDownloadBtn = backdrop.querySelector<HTMLButtonElement>('#fbtn-rec-dl');
+
+    this.recStopBtn?.addEventListener('click', () => {
+      actions.onStopAndSaveRecording?.();
+    });
+    this.recDownloadBtn?.addEventListener('click', () => {
+      actions.onRedownloadRecording?.();
+    });
+
+    if (initialRecording) {
+      this.updateRecording(initialRecording);
+    }
 
     backdrop.querySelector('#fbtn-restart')!.addEventListener('click', () => {
       this.hide();
@@ -109,10 +143,56 @@ export class FinishModal {
     });
   }
 
+  updateRecording(snap: RecordingSnapshot): void {
+    if (!this.recBannerEl || !this.recTextEl || !this.recStopBtn || !this.recDownloadBtn) return;
+
+    this.recBannerEl.classList.remove('recording', 'saved', 'error');
+
+    if (snap.state === 'finishing') {
+      const rem = Math.max(1, Math.ceil(snap.remainingTailSec));
+      this.recBannerEl.style.display = 'flex';
+      this.recBannerEl.classList.add('recording');
+      this.recTextEl.textContent = `🔴 종료 후 화면 녹화 중... (${rem}초 후 자동 다운로드)`;
+      this.recStopBtn.style.display = 'inline-block';
+      this.recDownloadBtn.style.display = 'none';
+    } else if (snap.state === 'recording') {
+      this.recBannerEl.style.display = 'flex';
+      this.recBannerEl.classList.add('recording');
+      this.recTextEl.textContent = '🔴 화면 녹화 중...';
+      this.recStopBtn.style.display = 'inline-block';
+      this.recDownloadBtn.style.display = 'none';
+    } else if (snap.state === 'saving') {
+      this.recBannerEl.style.display = 'flex';
+      this.recBannerEl.classList.add('recording');
+      this.recTextEl.textContent = '⏳ 녹화 영상을 파일로 저장하는 중...';
+      this.recStopBtn.style.display = 'none';
+      this.recDownloadBtn.style.display = 'none';
+    } else if (snap.state === 'saved') {
+      this.recBannerEl.style.display = 'flex';
+      this.recBannerEl.classList.add('saved');
+      const nameLabel = snap.lastFilename ? ` (${snap.lastFilename})` : '';
+      this.recTextEl.textContent = `✅ 녹화 영상이 로컬 기기에 저장되었습니다${nameLabel}`;
+      this.recStopBtn.style.display = 'none';
+      this.recDownloadBtn.style.display = snap.canRedownload ? 'inline-block' : 'none';
+    } else if (snap.state === 'error') {
+      this.recBannerEl.style.display = 'flex';
+      this.recBannerEl.classList.add('error');
+      this.recTextEl.textContent = `⚠️ ${snap.errorMessage || '녹화 중 오류가 발생했습니다.'}`;
+      this.recStopBtn.style.display = 'none';
+      this.recDownloadBtn.style.display = 'none';
+    } else {
+      this.recBannerEl.style.display = 'none';
+    }
+  }
+
   hide(): void {
     if (this.overlay) {
       this.overlay.remove();
       this.overlay = null;
+      this.recBannerEl = null;
+      this.recTextEl = null;
+      this.recStopBtn = null;
+      this.recDownloadBtn = null;
     }
   }
 

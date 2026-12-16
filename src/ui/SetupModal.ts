@@ -1,3 +1,4 @@
+import { isRecordingSupported } from '../recording/raceRecorder';
 import {
   AvatarMode,
   CarFrequency,
@@ -42,6 +43,8 @@ export class SetupModal {
     const initLabel = prevConfig ? prevConfig.nameplateMode : 'all';
     const initQuality = prevConfig ? prevConfig.qualityPreset : 'high';
     const initFps: TargetFps = prevConfig ? prevConfig.targetFps : 60;
+    const recSupported = isRecordingSupported();
+    const initRecord = recSupported && prevConfig ? prevConfig.recordVideo : false;
 
     const backdrop = document.createElement('div');
     backdrop.className = 'modal-backdrop';
@@ -126,6 +129,14 @@ export class SetupModal {
                 </select>
               </div>
             </div>
+
+            <div class="opt-row">
+              <label for="opt-record">🎥 추첨 화면 자동 녹화</label>
+              <label class="toggle-chip${recSupported ? '' : ' disabled'}">
+                <input id="opt-record" type="checkbox" ${initRecord ? 'checked' : ''} ${recSupported ? '' : 'disabled'} />
+                <span>${recSupported ? '시작 ~ 종료 후 10초 자동 저장' : '이 브라우저 미지원'}</span>
+              </label>
+            </div>
           </div>
         </div>
 
@@ -191,6 +202,7 @@ export class SetupModal {
       const nameplateMode = backdrop.querySelector<HTMLSelectElement>('#opt-labels')!.value as NameplateMode;
       const qualityPreset = backdrop.querySelector<HTMLSelectElement>('#opt-quality')!.value as QualityPreset;
       const targetFps: TargetFps = Number(backdrop.querySelector<HTMLSelectElement>('#opt-fps')!.value) === 60 ? 60 : 30;
+      const recordVideo = Boolean(backdrop.querySelector<HTMLInputElement>('#opt-record')?.checked);
 
       const config: RaceConfig = {
         participants: names,
@@ -201,6 +213,7 @@ export class SetupModal {
         nameplateMode,
         qualityPreset,
         targetFps,
+        recordVideo,
       };
 
       startBtn.disabled = true;
