@@ -124,114 +124,12 @@ export function payloadToAuthors(payload: ArcaHashPayload): ArcaCommentAuthor[] 
 
 /**
  * 아카라이브 게시글 페이지에서 실행할 원클릭 북마클릿 URL 생성
- * - 사용자가 이미 로그인/접속한 arca.live 페이지(Same-Origin)에서 실행되므로 CORS/차단 없이
- *   전체 댓글 페이지(cp=1..N)를 자동 수집해 버거주작기로 바로 전송 + 클립보드 복사
+ * - 공백/한글을 표준 URI 인코딩(encodeURIComponent)하여 삼성 인터넷·모바일 브라우저에서도
+ *   북마크 URL 저장 시 공백 오류가 발생하지 않도록 처리
  */
 export function buildArcaBookmarkletCode(targetAppUrl: string): string {
   const safeTarget = targetAppUrl.split('#')[0].split('?')[0];
-  const fnBody = `
-(async()=>{
-  if(!location.hostname.includes('arca.live')){
-    alert('아카라이브(arca.live) 게시글 페이지에서 실행해 주세요!');
-    return;
-  }
-  const ex=(u)=>{
-    const a=u.querySelector('a[href*="/u/@"],a[data-filter]');
-    const f=(a||u.querySelector('[data-filter]'))?.getAttribute('data-filter')?.trim()||'';
-    const h=a?.getAttribute('href')||'';
-    const isF=!!u.querySelector('.bi-check-circle-fill,.user-fixed,[title="고정닉"],[title="매니저"]');
-    const isS=!!u.querySelector('.bi-person-fill,[title="계정"]');
-    const sm=h.match(/\\/u\\/@([^/?#]+)\\/(\\d+)/);
-    if(sm){try{return[decodeURIComponent(sm[1]).trim()+'#'+sm[2],'s']}catch{return[sm[1]+'#'+sm[2],'s']}}
-    if(isS||/^.+#\\d+$/.test(f)){if(f)return[f,'s']}
-    if(isF){
-      if(f)return[f,'f'];
-      const fm=h.match(/\\/u\\/@([^/?#]+)/);
-      if(fm){try{return[decodeURIComponent(fm[1]).trim(),'f']}catch{return[fm[1],'f']}}
-    }
-    if(f){
-      const gm=f.match(/^(.+),(\\d{1,3}\\.\\d{1,3}(?:\\.\\d{1,3}\\.\\d{1,3})?)$/);
-      if(gm)return[gm[1].trim()+'('+gm[2]+')','g'];
-      return[f,isF?'f':isS?'s':'g'];
-    }
-    const c=u.cloneNode(true);
-    c.querySelectorAll('.memo,.user-icon,.zero-at-one-space').forEach(e=>e.remove());
-    const t=(c.textContent||'').replace(/\\s+/g,' ').trim();
-    return t?[t,isF?'f':isS?'s':'g']:null;
-  };
-  const collectDoc=(d)=>{
-    const root=d.querySelector('#comment .list-area,.article-comment .list-area,#comment,.article-comment');
-    if(!root)return[];
-    const out=[];
-    root.querySelectorAll('.comment-item').forEach(it=>{
-      if(it.classList.contains('deleted'))return;
-      const ui=it.querySelector('.info-row .user-info')||it.querySelector('.user-info');
-      if(!ui)return;
-      const r=ex(ui);
-      if(r&&r[0])out.push(r);
-    });
-    return out;
-  };
-  const headUi=document.querySelector('.article-head .member-info .user-info');
-  const authorRes=headUi?ex(headUi):null;
-  const articleAuthor=authorRes?authorRes[0]:null;
-  const tEl=document.querySelector('.article-head .title-row .title');
-  let title='';
-  if(tEl){const c=tEl.cloneNode(true);c.querySelectorAll('.badge').forEach(e=>e.remove());title=(c.textContent||'').replace(/\\s+/g,' ').trim();}
+  const fnBody = `(async()=>{if(!location.hostname.includes('arca.live')){alert('arca.live 게시글에서 실행하세요');return;}const D=s=>{try{return decodeURIComponent(s)}catch{return s}};const ex=u=>{const a=u.querySelector('a[href*="/u/@"],a[data-filter]'),f=(a||u.querySelector('[data-filter]'))?.getAttribute('data-filter')?.trim()||'',h=a?.getAttribute('href')||'',F=!!u.querySelector('.bi-check-circle-fill,.user-fixed,[title="고정닉"],[title="매니저"]'),S=!!u.querySelector('.bi-person-fill,[title="계정"]'),sm=h.match(/\\/u\\/@([^/?#]+)\\/(\\d+)/);if(sm)return[D(sm[1]).trim()+'#'+sm[2],'s'];if((S||/^.+#\\d+$/.test(f))&&f)return[f,'s'];if(F){if(f)return[f,'f'];const fm=h.match(/\\/u\\/@([^/?#]+)/);if(fm)return[D(fm[1]).trim(),'f']}if(f){const gm=f.match(/^(.+),(\\d{1,3}\\.\\d{1,3}(?:\\.\\d{1,3}\\.\\d{1,3})?)$/);return[gm?gm[1].trim()+'('+gm[2]+')':f,F?'f':S?'s':'g']}const c=u.cloneNode(true);c.querySelectorAll('.memo,.user-icon,.zero-at-one-space').forEach(e=>e.remove());const t=(c.textContent||'').replace(/\\s+/g,' ').trim();return t?[t,F?'f':S?'s':'g']:null};const cd=d=>{const r=d.querySelector('#comment .list-area,.article-comment .list-area,#comment,.article-comment'),o=[];if(!r)return o;r.querySelectorAll('.comment-item').forEach(it=>{if(it.classList.contains('deleted'))return;const ui=it.querySelector('.info-row .user-info')||it.querySelector('.user-info'),v=ui&&ex(ui);if(v&&v[0])o.push(v)});return o};const hu=document.querySelector('.article-head .member-info .user-info'),aa=hu&&ex(hu)?.[0]||null,cu=new URL(location.href),cc=Number(cu.searchParams.get('cp')||'1')||1;let mc=cc;document.querySelectorAll('#comment .pagination a[href],.article-comment .pagination a[href]').forEach(a=>{try{const cp=Number(new URL(a.getAttribute('href'),location.origin).searchParams.get('cp')||'1');if(cp>mc&&cp<=30)mc=cp}catch{}});const all=[];for(let cp=1;cp<=mc;cp++){if(cp===cc)all.push(...cd(document));else{const u=new URL(location.href);u.searchParams.set('cp',String(cp));u.hash='';try{const r=await fetch(u.toString(),{credentials:'include'});if(r.ok)all.push(...cd(new DOMParser().parseFromString(await r.text(),'text/html')))}catch{}}}if(!all.length){alert('댓글 작성자를 찾지 못했습니다');return;}const uq=[],sn=new Set();for(const [n] of all){if(aa&&n===aa)continue;if(!sn.has(n)){sn.add(n);uq.push(n)}}try{await navigator.clipboard.writeText(uq.join('\\n'))}catch{}const bs=new TextEncoder().encode(JSON.stringify({articleAuthor:aa,authors:all}));let bi='';for(let i=0;i<bs.length;i++)bi+=String.fromCharCode(bs[i]);const dest=${JSON.stringify(safeTarget)}+'#arca='+btoa(bi).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');const w=window.open(dest,'_blank');if(!w&&confirm(uq.length+'명 추출 완료! 버거주작기로 이동할까요?'))location.href=dest;})();`;
 
-  const curUrl=new URL(location.href);
-  const curCp=Number(curUrl.searchParams.get('cp')||'1')||1;
-  let maxCp=curCp;
-  document.querySelectorAll('#comment .pagination a[href],.article-comment .pagination a[href]').forEach(a=>{
-    try{
-      const u=new URL(a.getAttribute('href'),location.origin);
-      const cp=Number(u.searchParams.get('cp')||'1');
-      if(cp>maxCp&&cp<=30)maxCp=cp;
-    }catch{}
-  });
-  const all=[];
-  for(let cp=1;cp<=maxCp;cp++){
-    if(cp===curCp){
-      all.push(...collectDoc(document));
-    }else{
-      const u=new URL(location.href);
-      u.searchParams.set('cp',String(cp));
-      u.hash='';
-      try{
-        const res=await fetch(u.toString(),{credentials:'include'});
-        if(res.ok){
-          const txt=await res.text();
-          const dp=new DOMParser().parseFromString(txt,'text/html');
-          all.push(...collectDoc(dp));
-        }
-      }catch{}
-    }
-  }
-  if(!all.length){
-    alert('이 페이지에서 댓글 작성자를 찾지 못했습니다.');
-    return;
-  }
-  const uniqNames=[];
-  const seen=new Set();
-  for(const [nm] of all){
-    if(articleAuthor&&nm===articleAuthor)continue;
-    if(!seen.has(nm)){seen.add(nm);uniqNames.push(nm);}
-  }
-  try{await navigator.clipboard.writeText(uniqNames.join('\\n'));}catch{}
-  const payload=JSON.stringify({title,articleAuthor,authors:all});
-  const bytes=new TextEncoder().encode(payload);
-  let bin='';
-  for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
-  const b64=btoa(bin).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
-  const dest=${JSON.stringify(safeTarget)}+'#arca='+b64;
-  const w=window.open(dest,'_blank');
-  if(!w){
-    if(confirm('댓글 작성자 '+uniqNames.length+'명 추출 완료(클립보드 복사됨)!\\n버거주작기로 바로 이동할까요?')){
-      location.href=dest;
-    }
-  }
-})();
-`.replace(/\n\s*/g, '');
-
-  return `javascript:${fnBody}`;
+  return `javascript:${encodeURI(fnBody).replace(/#/g, '%23')}`;
 }
