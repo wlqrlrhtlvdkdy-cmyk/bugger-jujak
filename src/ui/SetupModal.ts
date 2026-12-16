@@ -105,6 +105,7 @@ export class SetupModal {
                     ['butter', '버터'],
                     ['erpin', '에르핀'],
                     ['kidian', '키디언'],
+                    ['doro', '도로롱'],
                   ] as Array<[AvatarMode, string]>).map(([v, lbl]) =>
                     `<label class="radio-chip"><input type="radio" name="opt-avatar" value="${v}" ${initAvatar === v ? 'checked' : ''} />${lbl}</label>`
                   ).join('')}

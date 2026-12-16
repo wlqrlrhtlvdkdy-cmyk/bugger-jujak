@@ -22,7 +22,7 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
-import { ANIM_MODE, AVATAR_TO_INDEX, AvatarType } from '../types';
+import { ANIM_MODE, AVATAR_TO_INDEX, AVATAR_TYPES, AvatarType } from '../types';
 
 const DEG2RAD_F = Math.PI / 180;
 
@@ -66,6 +66,8 @@ export function createAvatarMaterial(
 ): THREE.MeshLambertNodeMaterial {
   const avatarRow = AVATAR_TO_INDEX[avatarType];
   const isSpeaki = avatarType === 'speaki';
+  const isDoro = avatarType === 'doro';
+  const isQuadruped = isSpeaki || isDoro;
   const hasWings = avatarType === 'erpin' || avatarType === 'kidian';
   const isErpin = avatarType === 'erpin';
   const isKidian = avatarType === 'kidian';
@@ -94,19 +96,19 @@ export function createAvatarMaterial(
     const bodyPitch = float(0.0).toVar();
     const bodyRoll = float(0.0).toVar();
     const hipYaw = float(0.0).toVar();
-    const headPitch = float(isSpeaki ? -8.0 : 0.0).toVar();
+    const headPitch = float(isQuadruped ? -8.0 : 0.0).toVar();
     const headYaw = float(0.0).toVar();
     const headRoll = float(0.0).toVar();
     const lArm = float(0.0).toVar();
     const rArm = float(0.0).toVar();
-    const armSpread = float(isSpeaki ? 0.0 : 18.0).toVar();
+    const armSpread = float(isQuadruped ? 0.0 : 18.0).toVar();
     const lLeg = float(0.0).toVar();
     const rLeg = float(0.0).toVar();
-    const hairFlap = float(isSpeaki ? 0.0 : 4.0).toVar();
+    const hairFlap = float(isQuadruped ? 0.0 : 4.0).toVar();
     const tailWag = sin(runPhase.mul(1.6)).mul(20.0).toVar();
     const earOrWing = float(0.0).toVar();
 
-    if (isSpeaki) {
+    if (isQuadruped) {
       If(animMode.lessThan(float(ANIM_MODE.COUNTDOWN + 0.5)), () => {
         const w = sin(runPhase.mul(1.4)).toVar();
         bobY.assign(abs(w).mul(0.05));
@@ -277,19 +279,23 @@ export function createAvatarMaterial(
 
     const pLocal = rel.add(pivot).toVar();
 
-    if (isSpeaki) {
+    if (isQuadruped) {
       const isHipPart = partId.lessThan(0.5)
         .or(partId.greaterThan(3.5).and(partId.lessThan(5.5)))
         .or(partId.greaterThan(9.5).and(partId.lessThan(10.5)));
       If(isHipPart, () => {
-        const hipPivot = vec3(0.0, 0.56, -0.14);
+        const hipPivot = isDoro ? vec3(0.0, 0.50, -0.10) : vec3(0.0, 0.56, -0.14);
         pLocal.assign(rotateY(pLocal.sub(hipPivot), hipYaw.mul(d2r)).add(hipPivot));
       });
     }
 
     const isHeadHierarchy = (partId.greaterThan(0.5).and(partId.lessThan(1.5))).or(parentHead.greaterThan(0.5));
     If(isHeadHierarchy, () => {
-      const headPivot = isSpeaki ? vec3(0.0, 1.05, 0.38) : vec3(0.0, 1.56, 0.03);
+      const headPivot = isDoro
+        ? vec3(0.0, 0.94, 0.40)
+        : isSpeaki
+          ? vec3(0.0, 1.05, 0.38)
+          : vec3(0.0, 1.56, 0.03);
       const hRel = pLocal.sub(headPivot).toVar();
       hRel.assign(rotateX(hRel, headPitch.mul(d2r)));
       hRel.assign(rotateZ(hRel, headRoll.mul(d2r)));
@@ -315,8 +321,9 @@ export function createAvatarMaterial(
   const vVertCol = varying(aVColor, 'vVertCol');
   const vColorMask = varying(aMeta.x, 'vColorMask');
   const baseUv = uv();
+  const rowHeight = 1 / AVATAR_TYPES.length;
   const cellU = clamp(baseUv.x, 0.002, 0.998).mul(0.25).add(vExprIdx.mul(0.25));
-  const cellV = clamp(baseUv.y, 0.004, 0.996).mul(0.20).add(float(avatarRow * 0.20));
+  const cellV = clamp(baseUv.y, 0.004, 0.996).mul(rowHeight).add(float(avatarRow * rowHeight));
   const faceSample = texture(faceAtlas, vec2(cellU, cellV)).rgb;
 
   const isAccent = vColorMask.greaterThan(0.5).and(vColorMask.lessThan(1.5));

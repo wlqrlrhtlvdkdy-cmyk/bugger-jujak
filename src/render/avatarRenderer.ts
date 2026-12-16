@@ -13,7 +13,7 @@ import { createFaceAtlasTexture } from '../avatars/faceAtlas';
 import { buildAllAvatarGeometries } from '../avatars/geometries';
 import { basisToQuaternion, clamp, multiplyQuatEulerYXZ } from '../core/math';
 import { RaceSimulation } from '../core/simulation';
-import { ANIM_MODE, AVATAR_TYPES, AvatarType, RACER_STATE } from '../types';
+import { ANIM_MODE, AVATAR_TO_INDEX, AVATAR_TYPES, AvatarType, RACER_STATE } from '../types';
 
 function srgbToLinear(c: number): number {
   return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
@@ -274,7 +274,7 @@ export class AvatarRenderer {
         this.shadowQuatArr[so4 + 2] = tmpQ[2];
         this.shadowQuatArr[so4 + 3] = tmpQ[3];
         const sc = clamp(1.0 - h * 0.05, 0.35, 1.0);
-        if (avIdx === 0) {
+        if (avIdx === AVATAR_TO_INDEX.speaki || avIdx === AVATAR_TO_INDEX.doro) {
           this.shadowScaleArr[so2] = 0.82 * 0.92 * sc;
           this.shadowScaleArr[so2 + 1] = 0.82 * 1.28 * sc;
         } else {

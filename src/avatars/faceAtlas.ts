@@ -412,20 +412,95 @@ function paintKidianFace(ctx: CanvasRenderingContext2D, expr: ExprName): void {
   }
 }
 
+function paintDoroFace(ctx: CanvasRenderingContext2D, expr: ExprName): void {
+  const w = 512, h = 256;
+  const skin = 'rgb(255,246,246)';
+  ctx.fillStyle = skin;
+  ctx.fillRect(0, 0, w, h);
+
+  // 파스텔 핑크 머리 베이스 (3D 앞머리/옆머리와 자연스럽게 이어짐)
+  ctx.fillStyle = 'rgb(245,168,196)';
+  ctx.fillRect(0, 0, w, 92);
+  ctx.fillRect(0, 92, 160, h - 92);
+  ctx.fillRect(352, 92, w - 352, h - 92);
+  ctx.fillStyle = 'rgb(230,142,176)';
+  ctx.fillRect(160, 86, 192, 10);
+
+  // 말랑한 파스텔 핑크 볼터치
+  drawEllipse(ctx, 172, 152, 48, 34, 'rgba(250,176,198,0.72)');
+  drawEllipse(ctx, 292, 152, 48, 34, 'rgba(250,176,198,0.72)');
+
+  const leftCx = 222, rightCx = 290, eyeCy = 140;
+  const outline = 'rgb(44,30,42)';
+
+  if (expr === 'normal') {
+    for (const cx of [leftCx, rightCx]) {
+      // 크고 둥근 라벤더 보라 눈동자
+      drawEllipse(ctx, cx - 20, eyeCy - 17, 40, 34, 'rgb(190,164,226)', outline, 4.5);
+      // 위쪽 진한 보라 음영
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(cx, eyeCy, 18, 15, 0, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = 'rgb(144,114,186)';
+      ctx.fillRect(cx - 22, eyeCy - 18, 44, 17);
+      // 아래쪽 밝은 연보라 빛 반사
+      drawEllipse(ctx, cx - 13, eyeCy + 2, 26, 14, 'rgb(228,214,248)');
+      // 상단 맑은 하이라이트
+      drawEllipse(ctx, cx - 10, eyeCy - 12, 13, 9, '#ffffff');
+      drawCircle(ctx, cx + 8, eyeCy + 5, 3.5, '#ffffff');
+      ctx.restore();
+      // 도로롱 특유의 살짝 평평하고 뻔뻔한 윗눈꺼풀 라인
+      ctx.fillStyle = skin;
+      ctx.fillRect(cx - 24, eyeCy - 24, 48, 11);
+      drawLine(ctx, cx - 22, eyeCy - 13, cx + 22, eyeCy - 13, outline, 5.5);
+      drawPygameArc(ctx, cx - 20, eyeCy - 17, 40, 34, Math.PI + 0.08, Math.PI * 2 - 0.08, outline, 4);
+    }
+    // 도로롱 시그니처 :3 (w) 고양이 입
+    drawPygameArc(ctx, 241, 158, 15, 13, Math.PI, Math.PI * 2, outline, 4.5);
+    drawPygameArc(ctx, 256, 158, 15, 13, Math.PI, Math.PI * 2, outline, 4.5);
+  } else if (expr === 'bonk') {
+    drawPolyline(ctx, [[204, 127], [234, 140], [204, 153]], outline, 5);
+    drawPolyline(ctx, [[308, 127], [278, 140], [308, 153]], outline, 5);
+    // 당황 땀방울
+    drawEllipse(ctx, 316, 112, 11, 16, 'rgb(186,232,255)', outline, 2.5);
+    drawPolyline(ctx, [[241, 170], [249, 164], [256, 170], [263, 164], [271, 170]], outline, 4);
+  } else if (expr === 'flying') {
+    for (const cx of [leftCx, rightCx]) {
+      drawCircle(ctx, cx, eyeCy, 20, '#ffffff', outline, 4);
+      drawCircle(ctx, cx, eyeCy, 11, 'rgb(168,136,214)');
+      drawCircle(ctx, cx, eyeCy, 5, outline);
+      drawCircle(ctx, cx - 4, eyeCy - 4, 3.5, '#ffffff');
+    }
+    drawEllipse(ctx, 240, 158, 32, 30, 'rgb(242,126,154)', outline, 4);
+  } else {
+    // 우승 시 행복 ^ ^ 눈 + 반짝이는 라벤더 별 + 활짝 웃는 :3 입
+    for (const [cx, side] of [[leftCx, -1], [rightCx, 1]] as const) {
+      drawPygameArc(ctx, cx - 19, eyeCy - 10, 38, 28, 0.15, Math.PI - 0.15, outline, 5.5);
+      drawStar4(ctx, cx + side * 22, eyeCy - 13, 7, 3, 'rgb(200,156,246)');
+    }
+    drawEllipse(ctx, 244, 162, 24, 18, 'rgb(244,132,160)');
+    ctx.fillStyle = skin;
+    ctx.fillRect(240, 154, 32, 12);
+    drawPygameArc(ctx, 241, 158, 15, 12, Math.PI, Math.PI * 2, outline, 4.5);
+    drawPygameArc(ctx, 256, 158, 15, 12, Math.PI, Math.PI * 2, outline, 4.5);
+  }
+}
+
 /**
- * 5종 아바타 x 4표정 = 20장의 얼굴 텍스처를 2048x1280 단일 아틀라스로 생성
+ * 6종 아바타 x 4표정 = 24장의 얼굴 텍스처를 2048x1536 단일 아틀라스로 생성
  * - 가로 4열: normal(0), bonk(1), flying(2), winner(3) (각 512px)
- * - 세로 5행: speaki(0), komi(1), butter(2), erpin(3), kidian(4) (각 256px)
+ * - 세로 6행: speaki(0), komi(1), butter(2), erpin(3), kidian(4), doro(5) (각 256px)
  */
 export function createFaceAtlasTexture(): THREE.CanvasTexture {
   const cellW = 512;
   const cellH = 256;
   const cols = 4;
-  const rows = 5;
+  const rows = 6;
 
   const canvas = document.createElement('canvas');
   canvas.width = cellW * cols;   // 2048
-  canvas.height = cellH * rows;  // 1280
+  canvas.height = cellH * rows;  // 1536
   const ctx = canvas.getContext('2d')!;
 
   const painters = [
@@ -434,6 +509,7 @@ export function createFaceAtlasTexture(): THREE.CanvasTexture {
     paintButterFace,
     paintErpinFace,
     paintKidianFace,
+    paintDoroFace,
   ];
 
   for (let row = 0; row < rows; row++) {

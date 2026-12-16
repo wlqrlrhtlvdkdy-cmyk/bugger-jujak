@@ -1,4 +1,4 @@
-export type AvatarType = 'speaki' | 'komi' | 'butter' | 'erpin' | 'kidian';
+export type AvatarType = 'speaki' | 'komi' | 'butter' | 'erpin' | 'kidian' | 'doro';
 export type AvatarMode = 'mix' | AvatarType;
 export type CarFrequency = 'low' | 'normal' | 'high';
 export type NameplateMode = 'smart' | 'all' | 'hidden';
@@ -13,6 +13,7 @@ export const AVATAR_TYPES: readonly AvatarType[] = [
   'butter',
   'erpin',
   'kidian',
+  'doro',
 ] as const;
 
 export const AVATAR_TO_INDEX: Record<AvatarType, number> = {
@@ -21,6 +22,7 @@ export const AVATAR_TO_INDEX: Record<AvatarType, number> = {
   butter: 2,
   erpin: 3,
   kidian: 4,
+  doro: 5,
 };
 
 export const RACER_STATE = {

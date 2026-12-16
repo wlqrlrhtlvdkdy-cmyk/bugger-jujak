@@ -10,7 +10,7 @@ import {
 } from 'three/tsl';
 import { clamp } from '../core/math';
 import { RaceSimulation } from '../core/simulation';
-import { CameraModeKey, NameplateMode, RACER_STATE } from '../types';
+import { AVATAR_TO_INDEX, CameraModeKey, NameplateMode, RACER_STATE } from '../types';
 
 interface AtlasEntry {
   u0: number;
@@ -282,7 +282,8 @@ export class NameplateRenderer {
       if (this.entries[i].pxW <= 0) continue;
       const i3 = i * 3;
       const avIdx = pool.avatarIdx[i];
-      const hOff = avIdx === 0 ? 2.25 : (avIdx >= 3 ? 2.75 : 2.65);
+      const isQuad = avIdx === AVATAR_TO_INDEX.speaki || avIdx === AVATAR_TO_INDEX.doro;
+      const hOff = isQuad ? 2.25 : (avIdx >= 3 ? 2.75 : 2.65);
       const px = pool.worldPos[i3];
       const py = pool.worldPos[i3 + 1] + hOff;
       const pz = pool.worldPos[i3 + 2];
@@ -338,7 +339,8 @@ export class NameplateRenderer {
       const entry = this.entries[i];
       const i3 = i * 3;
       const avIdx = pool.avatarIdx[i];
-      const hOff = avIdx === 0 ? 2.25 : (avIdx >= 3 ? 2.75 : 2.65);
+      const isQuad = avIdx === AVATAR_TO_INDEX.speaki || avIdx === AVATAR_TO_INDEX.doro;
+      const hOff = isQuad ? 2.25 : (avIdx >= 3 ? 2.75 : 2.65);
 
       const px = pool.worldPos[i3];
       const py = pool.worldPos[i3 + 1] + hOff;

@@ -1516,6 +1516,333 @@ export function buildKidianGeometry(): THREE.BufferGeometry {
   return b.build();
 }
 
+// ============================================================================
+// 6. 사족보행 핑크 장미 번 도로롱 (Doro)
+// ============================================================================
+export function buildDoroGeometry(): THREE.BufferGeometry {
+  const b = new RigMeshBuilder();
+  const HEAD_Y = 0.94;
+  const HEAD_Z = 0.40;
+
+  const bodyWhite: [number, number, number] = [0.97, 0.97, 0.99];
+  const bodyShade: [number, number, number] = [0.93, 0.92, 0.96];
+  const hairMain: [number, number, number] = [0.96, 0.66, 0.77];
+  const hairLight: [number, number, number] = [0.98, 0.74, 0.83];
+  const hairRose: [number, number, number] = [0.84, 0.45, 0.62];
+  const ribbonPurple: [number, number, number] = [0.64, 0.50, 0.76];
+  const ribbonPurpleLight: [number, number, number] = [0.74, 0.62, 0.85];
+
+  // ---- 1. 통통한 하얀 4족 몸통 & 엉덩이 (TORSO) ----
+  b.setRig(PART_ID.TORSO, 0, 0.50, -0.10, 0, 0);
+  b.push();
+  b.translate(0, 0.50, -0.10);
+
+  // 메인 통통한 하얀 바디
+  b.push();
+  b.setColor(...bodyWhite);
+  b.scale(0.38, 0.31, 0.56);
+  b.addSphere(1.0, 14, 10);
+  b.pop();
+
+  // 앞가슴 둥근 연결부
+  b.push();
+  b.translate(0, 0.04, 0.30);
+  b.setColor(...bodyWhite);
+  b.scale(0.32, 0.25, 0.24);
+  b.addSphere(1.0, 10, 7);
+  b.pop();
+
+  // 복실복실하고 동그란 하얀 엉덩이 볼륨
+  b.push();
+  b.translate(0, 0.04, -0.34);
+  b.setColor(...bodyWhite);
+  b.scale(0.41, 0.34, 0.35);
+  b.addSphere(1.0, 14, 10);
+  b.pop();
+
+  // 배 아래 부드러운 음영 볼륨
+  b.push();
+  b.translate(0, -0.12, -0.06);
+  b.setColor(...bodyShade);
+  b.scale(0.31, 0.16, 0.44);
+  b.addSphere(1.0, 10, 7);
+  b.pop();
+
+  // ---- 2. 하얀 뒷다리 2개 (LEFT_LEG / RIGHT_LEG) ----
+  for (const side of [1, -1]) {
+    const pid = side > 0 ? PART_ID.LEFT_LEG : PART_ID.RIGHT_LEG;
+    b.setRig(pid, side * 0.23, 0.40, -0.40, 0, side);
+    b.push();
+    b.translate(side * 0.23, -0.10, -0.30);
+
+    // 둥근 허벅지 연결부
+    b.push();
+    b.translate(0, -0.05, 0);
+    b.setColor(...bodyWhite);
+    b.scale(0.17, 0.18, 0.18);
+    b.addSphere(1.0, 9, 7);
+    b.pop();
+
+    // 짧고 통통한 하얀 뒷다리
+    b.push();
+    b.translate(0, -0.36, 0);
+    b.setColor(...bodyWhite);
+    b.addFrustum(0.105, 0.15, 0.36, 10);
+    b.pop();
+
+    // 뭉툭하고 귀여운 하얀 뒷발
+    b.push();
+    b.translate(0, -0.35, 0.03);
+    b.setColor(...bodyWhite);
+    b.scale(0.12, 0.085, 0.15);
+    b.addSphere(1.0, 8, 6);
+    b.pop();
+
+    b.pop();
+  }
+  b.pop(); // end torso
+
+  // ---- 3. 하얀 앞다리 2개 (LEFT_ARM / RIGHT_ARM) ----
+  for (const side of [1, -1]) {
+    const pid = side > 0 ? PART_ID.LEFT_ARM : PART_ID.RIGHT_ARM;
+    b.setRig(pid, side * 0.24, 0.44, 0.22, 0, side);
+    b.push();
+    b.translate(side * 0.24, 0.44, 0.22);
+
+    // 둥근 어깨 연결부
+    b.push();
+    b.translate(0, -0.04, 0);
+    b.setColor(...bodyWhite);
+    b.scale(0.155, 0.16, 0.16);
+    b.addSphere(1.0, 8, 6);
+    b.pop();
+
+    // 짧고 통통한 하얀 앞다리
+    b.push();
+    b.translate(0, -0.38, 0);
+    b.setColor(...bodyWhite);
+    b.addFrustum(0.105, 0.145, 0.38, 10);
+    b.pop();
+
+    // 뭉툭하고 귀여운 하얀 앞발
+    b.push();
+    b.translate(0, -0.37, 0.03);
+    b.setColor(...bodyWhite);
+    b.scale(0.12, 0.085, 0.15);
+    b.addSphere(1.0, 8, 6);
+    b.pop();
+
+    b.pop();
+  }
+
+  // ---- 4. 머리 & 핑크 헤어 & 장미 만두머리 & 보라·흰 리본 ----
+  b.push();
+  b.translate(0, HEAD_Y, HEAD_Z);
+
+  // (a) 찐빵 볼따구 얼굴 본체
+  b.setRig(PART_ID.HEAD, 0, HEAD_Y, HEAD_Z, 0, 0);
+  b.addSquishyHead(28, 18);
+
+  // (b) 정수리 가르마 볼륨 + 뒤통수 핑크 헤어 캡
+  for (const sx of [-1, 1]) {
+    b.push();
+    b.translate(sx * 0.24, 0.41, -0.02);
+    b.rotateDeg(sx * -10, 0, 0, 1);
+    b.setColor(...hairLight);
+    b.scale(0.44, 0.24, 0.56);
+    b.addSphere(1.0, 10, 7);
+    b.pop();
+  }
+  b.push();
+  b.translate(0, 0.12, -0.18);
+  b.setColor(...hairMain);
+  b.scale(0.65, 0.52, 0.52);
+  b.addSphere(1.0, 12, 8);
+  b.pop();
+
+  // (c) 가운데 갈라진 뾰족 앞머리
+  addBangs(b, hairMain, [
+    [-0.42, 0.24, 0.39, 0.14, 0.25, 0.065, -16, 26],
+    [-0.24, 0.29, 0.48, 0.13, 0.24, 0.060, -8, 13],
+    [-0.06, 0.30, 0.52, 0.11, 0.23, 0.056, -4, 3],
+    [0.06, 0.30, 0.52, 0.11, 0.23, 0.056, 4, -3],
+    [0.24, 0.29, 0.48, 0.13, 0.24, 0.060, 8, -13],
+    [0.42, 0.24, 0.39, 0.14, 0.25, 0.065, 16, -26],
+  ], -18);
+
+  // (d) 옆쪽으로 살짝 뻗치는 핑크 삐침머리 포인트
+  for (const [px, py, pz, rz, ry] of [
+    [0.64, 0.06, 0.16, -54, -14],
+    [-0.64, 0.04, 0.14, 52, 14],
+  ] as const) {
+    b.push();
+    b.translate(px, py, pz);
+    b.rotateDeg(ry, 0, 1, 0);
+    b.rotateDeg(rz, 0, 0, 1);
+    b.setColor(...hairMain);
+    b.addFrustum(0.085, 0.015, 0.24, 7);
+    b.pop();
+  }
+
+  // (e) 도로롱 시그니처: 왼쪽 뒤(-X) 큼직한 핑크 장미 만두머리(사이드 번)
+  b.push();
+  b.translate(-0.52, 0.24, -0.22);
+  b.rotateDeg(-22, 0, 1, 0);
+  b.rotateDeg(12, 0, 0, 1);
+
+  // 메인 핑크 번 구체
+  b.push();
+  b.setColor(...hairMain);
+  b.scale(0.30, 0.29, 0.27);
+  b.addSphere(1.0, 12, 8);
+  b.pop();
+
+  // 장미 소용돌이 외곽 꽃잎 5장 (진한 로즈 핑크)
+  b.setColor(...hairRose);
+  for (let k = 0; k < 5; k++) {
+    const ang = (TAU * k) / 5;
+    b.push();
+    b.translate(-0.18, Math.sin(ang) * 0.11, Math.cos(ang) * 0.11);
+    b.rotateDeg((ang * 180) / Math.PI, 1, 0, 0);
+    b.scale(0.08, 0.13, 0.09);
+    b.addSphere(1.0, 7, 5);
+    b.pop();
+  }
+  // 장미 안쪽 밝은 꽃잎 4장 + 중심 봉오리
+  b.setColor(...hairLight);
+  for (let k = 0; k < 4; k++) {
+    const ang = (TAU * k) / 4 + 0.4;
+    b.push();
+    b.translate(-0.23, Math.sin(ang) * 0.06, Math.cos(ang) * 0.06);
+    b.scale(0.06, 0.085, 0.065);
+    b.addSphere(1.0, 7, 5);
+    b.pop();
+  }
+  b.push();
+  b.translate(-0.26, 0, 0);
+  b.setColor(...hairRose);
+  b.scale(0.05, 0.055, 0.055);
+  b.addSphere(1.0, 7, 5);
+  b.pop();
+  b.pop(); // end rose bun
+
+  // (f) 장미 번 아래 보라색 나비 리본 + 참가자 고유 컬러 중앙 보석
+  b.push();
+  b.translate(-0.56, -0.02, -0.26);
+  b.rotateDeg(-34, 0, 1, 0);
+  b.rotateDeg(14, 0, 0, 1);
+
+  b.setColor(...ribbonPurple);
+  for (const sz of [-1, 1]) {
+    b.push();
+    b.translate(0, 0, sz * 0.11);
+    b.rotateDeg(sz * 20, 1, 0, 0);
+    b.scale(0.06, 0.09, 0.13);
+    b.addSphere(1.0, 8, 6);
+    b.pop();
+
+    // 아래로 내려오는 보라 리본 꼬리
+    b.push();
+    b.translate(-0.02, -0.15, sz * 0.05);
+    b.rotateDeg(sz * -14, 1, 0, 0);
+    b.scale(0.035, 0.14, 0.055);
+    b.addSphere(1.0, 7, 5);
+    b.pop();
+  }
+  // 리본 중앙 매듭
+  b.push();
+  b.setColor(...ribbonPurpleLight);
+  b.scale(0.065, 0.065, 0.065);
+  b.addSphere(1.0, 7, 5);
+  b.pop();
+
+  // 참가자 고유 컬러 보석 포인트 (ACCENT)
+  b.setRig(PART_ID.HEAD, 0, HEAD_Y, HEAD_Z, 0, 0, COLOR_MASK.ACCENT);
+  b.push();
+  b.translate(-0.05, 0, 0);
+  b.setColor(1, 1, 1);
+  b.scale(0.045, 0.045, 0.045);
+  b.addSphere(1.0, 7, 5);
+  b.pop();
+  b.pop(); // end purple ribbon
+
+  // 반대편(+X) 머리에도 참가자 고유 컬러 작은 머리핀 추가
+  b.setRig(PART_ID.HEAD, 0, HEAD_Y, HEAD_Z, 0, 0, COLOR_MASK.ACCENT);
+  b.push();
+  b.translate(0.42, 0.44, 0.22);
+  b.rotateDeg(-24, 0, 0, 1);
+  b.setColor(1, 1, 1);
+  b.scale(0.09, 0.048, 0.055);
+  b.addSphere(1.0, 8, 6);
+  b.pop();
+
+  // (g) 볼따구 양옆 핑크 옆머리 2가닥 (SIDE_HAIR, parentHead=1)
+  for (const sx of [-1, 1]) {
+    b.setRig(PART_ID.SIDE_HAIR, sx * 0.56, HEAD_Y + 0.16, HEAD_Z + 0.16, 1, sx);
+    b.push();
+    b.translate(sx * 0.56, 0.16, 0.16);
+    b.rotateDeg(sx * -8, 0, 0, 1);
+    b.translate(0, -0.32, 0.02);
+    b.setColor(...hairMain);
+    b.scale(0.13, 0.36, 0.14);
+    b.addSphere(1.0, 8, 6);
+    // 끝부분 안쪽/바깥쪽 살짝 감싸는 뾰족 팁
+    b.translate(sx * -0.05, -0.32, 0.06);
+    b.rotateDeg(sx * 24, 0, 0, 1);
+    b.scale(0.65, 0.55, 0.72);
+    b.addSphere(1.0, 7, 5);
+    b.pop();
+  }
+
+  // (h) 핑크 커튼 뒷머리 + 번 뒤 큰 하얀 리본 꼬리 2장 (HAIR_BACK, parentHead=1 -> 달릴 때 펄럭임!)
+  b.setRig(PART_ID.HAIR_BACK, 0, HEAD_Y, HEAD_Z, 1, 0);
+  {
+    const uSteps = 8, vSteps = 12;
+    const grid: Array<Array<[number, number, number]>> = [];
+    for (let i = 0; i <= uSteps; i++) {
+      const u = i / uSteps;
+      const row: Array<[number, number, number]> = [];
+      for (let j = 0; j <= vSteps; j++) {
+        const v = -1 + (2 * j) / vSteps;
+        const ang = v * (0.48 * Math.PI);
+        const rx = 0.58 + 0.10 * Math.sin(u * Math.PI);
+        const x = Math.sin(ang) * rx;
+        const z = -0.26 - Math.cos(ang) * (0.30 + 0.36 * u);
+        const y = 0.24 - 0.78 * u;
+        row.push([x, y, z]);
+      }
+      grid.push(row);
+    }
+    b.addDoubleSidedGrid(grid, (i) => {
+      const t = i / Math.max(uSteps - 1, 1);
+      return [
+        lerp(hairLight[0], hairMain[0] * 0.94, t),
+        lerp(hairLight[1], hairMain[1] * 0.92, t),
+        lerp(hairLight[2], hairMain[2] * 0.94, t),
+      ];
+    });
+  }
+
+  // 번 뒤로 길게 뻗어 펄럭이는 큰 하얀 리본 꼬리 2장
+  b.setColor(...bodyWhite);
+  for (const [ox, oy, oz, ry, rx, rz, sx, sy, sz] of [
+    [-0.58, 0.06, -0.46, -24, -18, 22, 0.10, 0.26, 0.24],
+    [-0.54, -0.18, -0.50, -18, -32, 16, 0.08, 0.30, 0.20],
+  ] as const) {
+    b.push();
+    b.translate(ox, oy, oz);
+    b.rotateDeg(ry, 0, 1, 0);
+    b.rotateDeg(rx, 1, 0, 0);
+    b.rotateDeg(rz, 0, 0, 1);
+    b.scale(sx, sy, sz);
+    b.addSphere(1.0, 8, 6);
+    b.pop();
+  }
+
+  b.pop(); // end head
+  return b.build();
+}
+
 export function buildAllAvatarGeometries(): Record<AvatarType, THREE.BufferGeometry> {
   return {
     speaki: buildSpeakiGeometry(),
@@ -1523,5 +1850,6 @@ export function buildAllAvatarGeometries(): Record<AvatarType, THREE.BufferGeome
     butter: buildButterGeometry(),
     erpin: buildErpinGeometry(),
     kidian: buildKidianGeometry(),
+    doro: buildDoroGeometry(),
   };
 }

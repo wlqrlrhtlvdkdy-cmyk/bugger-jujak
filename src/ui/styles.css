@@ -669,18 +669,18 @@ html, body {
 .radio-group {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
 }
 
 .radio-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 9px;
+  padding: 4px 8px;
   background: #181426;
   border: 1px solid #3f355e;
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -1068,18 +1068,18 @@ html.is-mobile .radio-chip {
   min-height: 30px;
 }
 
-/* 아바타 6종을 바형 스마트폰 폭에 맞춰 3×2 그리드로 배치 */
+/* 아바타 7개 옵션을 바형 스마트폰 폭에 맞춰 2줄(4+3)로 콤팩트 배치 */
 html.is-mobile .opt-row.opt-stack .radio-group {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 5px;
 }
 
 html.is-mobile .opt-row.opt-stack .radio-chip {
   justify-content: center;
-  padding: 5px 4px;
-  font-size: 12px;
+  padding: 5px 3px;
+  font-size: 11.5px;
 }
 
 html.is-mobile .toggle-chip {
