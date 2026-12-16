@@ -72,7 +72,7 @@ export class SetupModal {
                 <button type="button" class="sub-btn highlight" id="btn-fill-n">명 채우기</button>
               </div>
               <button type="button" class="sub-btn" id="btn-clear">비우기</button>
-              <button type="button" class="sub-btn arca-btn" id="btn-arca-import">💬 아카 댓글</button>
+              <button type="button" class="sub-btn arca-btn" id="btn-arca-import">💬 댓글 불러오기</button>
             </div>
           </div>
 

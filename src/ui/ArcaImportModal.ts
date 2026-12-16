@@ -23,31 +23,32 @@ export class ArcaImportModal {
     backdrop.innerHTML = `
       <div class="arca-card">
         <div class="arca-header">
-          <div class="arca-title">💬 아카라이브(arca.live) 댓글 작성자 불러오기</div>
+          <div class="arca-title">💬 댓글 작성자 불러오기 (아카라이브 · 디시인사이드)</div>
           <button type="button" class="arca-close-btn" id="arca-close" aria-label="닫기">✕</button>
         </div>
 
         <div class="arca-body">
           <div class="arca-pane">
             <div class="arca-info-box">
-              아래 <b>북마클릿</b>을 즐겨찾기에 한 번만 등록해 두면, 아카라이브 게시글에서 클릭 한 번으로
-              <b>전체 댓글 페이지</b>의 작성자(<b>고정닉</b>은 닉네임, <b>반고닉</b>은 <code>닉네임#일련번호</code>, 중복·글쓴이 자동 제외)를 수집해 버거주작기 참가자 목록에 바로 채워줍니다.
+              아래 <b>통합 북마클릿</b>을 즐겨찾기에 한 번만 등록해 두면, 아카라이브·디시인사이드 게시글에서 클릭 한 번으로 전체 댓글 작성자(중복·글쓴이 자동 제외)를 불러옵니다.<br/>
+              • <b>아카라이브</b>: 고정닉은 <code>닉네임</code>, 반고닉은 <code>닉네임#일련번호</code><br/>
+              • <b>디시인사이드</b>: <code>닉네임(고유식별코드)</code> 형식 (고유식별코드 기준 중복 제거)
             </div>
 
             <div class="bookmarklet-box">
-              <a class="bookmarklet-pill" id="arca-bm-link" href="#">📌 아카 댓글 불러오기</a>
+              <a class="bookmarklet-pill" id="arca-bm-link" href="#">📌 댓글 작성자 불러오기</a>
               <button type="button" class="sub-btn" id="arca-bm-copy">📋 코드 복사</button>
             </div>
 
             <ol class="arca-steps">
-              <li>위의 <b>📌 아카 댓글 불러오기</b> 버튼을 브라우저 북마크바로 드래그하세요. <i>(또는 <b>코드 복사</b> 후 북마크 URL에 저장)</i></li>
-              <li>추첨할 <code>arca.live</code> 게시글을 열고 해당 북마크를 클릭하면 자동으로 참가자 목록에 채워집니다!</li>
+              <li>위의 <b>📌 댓글 작성자 불러오기</b> 버튼을 브라우저 북마크바로 드래그하세요. <i>(또는 <b>코드 복사</b> 후 북마크 URL에 저장)</i></li>
+              <li>추첨할 <code>arca.live</code> 또는 <code>gall.dcinside.com</code> 게시글을 열고 해당 북마크를 클릭하면 자동으로 참가자 목록에 채워집니다!</li>
             </ol>
 
             <div class="arca-url-helper">
               <label for="arca-open-url">🔗 게시글 바로 열기 (선택)</label>
               <div class="arca-url-row">
-                <input id="arca-open-url" class="arca-text-input" type="url" placeholder="https://arca.live/b/채널/글번호" />
+                <input id="arca-open-url" class="arca-text-input" type="url" placeholder="https://arca.live/... 또는 https://gall.dcinside.com/..." />
                 <button type="button" class="sub-btn highlight" id="arca-btn-open">새 탭 열기</button>
               </div>
             </div>
@@ -63,7 +64,7 @@ export class ArcaImportModal {
     bmLink.setAttribute('href', bookmarkletHref);
     bmLink.addEventListener('click', (e) => {
       e.preventDefault();
-      alert('이 버튼은 클릭하는 용도가 아니라 브라우저 북마크바로 드래그해서 등록한 뒤, arca.live 게시글에서 클릭해 사용하세요!');
+      alert('이 버튼은 클릭하는 용도가 아니라 브라우저 북마크바로 드래그해서 등록한 뒤, arca.live 또는 gall.dcinside.com 게시글에서 클릭해 사용하세요!');
     });
 
     const bmCopyBtn = backdrop.querySelector<HTMLButtonElement>('#arca-bm-copy')!;
@@ -87,14 +88,15 @@ export class ArcaImportModal {
     const openUrl = () => {
       const raw = urlInput.value.trim();
       if (!raw) {
-        alert('열어볼 arca.live 게시글 주소를 입력해 주세요.');
+        alert('열어볼 arca.live 또는 gall.dcinside.com 게시글 주소를 입력해 주세요.');
         return;
       }
       try {
         const normalized = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
         const parsed = new URL(normalized);
-        if (!parsed.hostname.endsWith('arca.live')) {
-          alert('arca.live 도메인 주소만 열 수 있습니다.');
+        const host = parsed.hostname.toLowerCase();
+        if (!host.endsWith('arca.live') && !host.endsWith('dcinside.com')) {
+          alert('arca.live 또는 dcinside.com 도메인 주소만 열 수 있습니다.');
           return;
         }
         window.open(parsed.toString(), '_blank', 'noopener,noreferrer');

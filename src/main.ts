@@ -102,12 +102,15 @@ class RaceRaffleController {
     const payload = decodeArcaHashPayload(window.location.hash);
     if (!payload) return false;
 
+    const site = payload.site === 'dc' ? 'dc' : 'arca';
     const rawAuthors = payloadToAuthors(payload);
     let parsed = filterArcaAuthors(
       rawAuthors,
       payload.articleAuthor ?? null,
       payload.title ?? null,
       { dedupe: true, excludeArticleAuthor: true, excludeGuests: false },
+      site,
+      payload.articleAuthorKey ?? null,
     );
     if (parsed.names.length === 0 && rawAuthors.length > 0) {
       parsed = filterArcaAuthors(
@@ -115,6 +118,8 @@ class RaceRaffleController {
         payload.articleAuthor ?? null,
         payload.title ?? null,
         { dedupe: true, excludeArticleAuthor: false, excludeGuests: false },
+        site,
+        payload.articleAuthorKey ?? null,
       );
     }
 
@@ -138,7 +143,10 @@ class RaceRaffleController {
       targetFps: this.config ? this.config.targetFps : 60,
       recordVideo: this.config ? this.config.recordVideo : false,
     };
-    this.pendingImportNotice = `아카 댓글 ${parsed.names.length}명 불러옴 (고정 ${parsed.fixedCount} · 반고 ${parsed.semiCount})`;
+    this.pendingImportNotice =
+      site === 'dc'
+        ? `디시 댓글 ${parsed.names.length}명 불러옴 (식별코드 중복제거)`
+        : `아카 댓글 ${parsed.names.length}명 불러옴 (고정 ${parsed.fixedCount} · 반고 ${parsed.semiCount})`;
     return true;
   }
 
