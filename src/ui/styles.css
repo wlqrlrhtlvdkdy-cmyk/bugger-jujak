@@ -1189,6 +1189,10 @@ html.is-mobile .btn-strip {
   justify-content: space-between;
 }
 
+html.is-mobile #btn-arca-import {
+  display: none !important;
+}
+
 html.is-mobile .sub-btn {
   padding: 6px 10px;
   font-size: 12px;
