@@ -36,10 +36,14 @@ class RaceRaffleController {
   private lastRenderMs = 0;
   private rafId = 0;
 
-  // 마우스 오빗 제어
+  // 마우스/터치 오빗 & 핀치 줌 제어
   private dragging = false;
   private lastMouseX = 0;
   private lastMouseY = 0;
+  private activeTouchMode: 'none' | 'orbit' | 'pinch' = 'none';
+  private lastTouchX = 0;
+  private lastTouchY = 0;
+  private lastPinchDist = 0;
 
   constructor() {
     this.canvas = document.getElementById('scene-canvas') as HTMLCanvasElement;
@@ -191,6 +195,9 @@ class RaceRaffleController {
 
   private bindInputs(): void {
     window.addEventListener('resize', () => this.app.resize());
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => this.app.resize(), 120);
+    });
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
@@ -239,6 +246,71 @@ class RaceRaffleController {
       },
       { passive: false },
     );
+
+    // 모바일 터치: 1손가락 드래그 오빗 + 2손가락 핀치 줌
+    const getPinchDist = (t0: Touch, t1: Touch): number =>
+      Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+
+    this.canvas.addEventListener(
+      'touchstart',
+      (e) => {
+        if (this.inSetup) return;
+        if (e.touches.length === 1) {
+          this.activeTouchMode = 'orbit';
+          this.lastTouchX = e.touches[0].clientX;
+          this.lastTouchY = e.touches[0].clientY;
+        } else if (e.touches.length >= 2) {
+          this.activeTouchMode = 'pinch';
+          this.lastPinchDist = Math.max(1, getPinchDist(e.touches[0], e.touches[1]));
+        }
+      },
+      { passive: true },
+    );
+
+    this.canvas.addEventListener(
+      'touchmove',
+      (e) => {
+        if (this.inSetup || this.activeTouchMode === 'none') return;
+        e.preventDefault();
+        if (e.touches.length === 1 && this.activeTouchMode === 'orbit') {
+          const dx = e.touches[0].clientX - this.lastTouchX;
+          const dy = e.touches[0].clientY - this.lastTouchY;
+          this.lastTouchX = e.touches[0].clientX;
+          this.lastTouchY = e.touches[0].clientY;
+          this.app.cameraDirector.orbitYaw -= dx * 0.0075;
+          this.app.cameraDirector.orbitPitch = clamp(
+            this.app.cameraDirector.orbitPitch + dy * 0.006,
+            -0.45,
+            0.75,
+          );
+        } else if (e.touches.length >= 2) {
+          const dist = Math.max(1, getPinchDist(e.touches[0], e.touches[1]));
+          if (this.activeTouchMode === 'pinch' && this.lastPinchDist > 0) {
+            const ratio = this.lastPinchDist / dist;
+            this.app.cameraDirector.zoomDist = clamp(
+              this.app.cameraDirector.zoomDist * ratio,
+              0.45,
+              2.4,
+            );
+          }
+          this.activeTouchMode = 'pinch';
+          this.lastPinchDist = dist;
+        }
+      },
+      { passive: false },
+    );
+
+    const handleTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length === 0) {
+        this.activeTouchMode = 'none';
+      } else if (e.touches.length === 1) {
+        this.activeTouchMode = 'orbit';
+        this.lastTouchX = e.touches[0].clientX;
+        this.lastTouchY = e.touches[0].clientY;
+      }
+    };
+    this.canvas.addEventListener('touchend', handleTouchEnd, { passive: true });
+    this.canvas.addEventListener('touchcancel', handleTouchEnd, { passive: true });
 
     // 원본 100% 호환 키보드 단축키
     window.addEventListener('keydown', (e) => {

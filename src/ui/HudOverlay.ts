@@ -29,8 +29,11 @@ export class HudOverlay {
   private camLineEl!: HTMLElement;
   private progressCanvas!: HTMLCanvasElement;
   private progressCtx!: CanvasRenderingContext2D;
+  private lbPanelEl!: HTMLElement;
   private lbTitleEl!: HTMLElement;
+  private lbToggleEl!: HTMLElement;
   private lbListEl!: HTMLElement;
+  private lbCollapsed = false;
   private countdownEl!: HTMLElement;
   private carWarnEl!: HTMLElement;
   private winnerBannerEl!: HTMLElement;
@@ -80,8 +83,11 @@ export class HudOverlay {
         <span id="hud-rec-text">REC 00:00</span>
       </div>
 
-      <div class="hud-panel hud-leaderboard">
-        <div class="hud-lb-title" id="hud-lb-title">📊 실시간 순위</div>
+      <div class="hud-panel hud-leaderboard" id="hud-lb-panel">
+        <button type="button" class="hud-lb-header" id="hud-lb-header" aria-expanded="true">
+          <span class="hud-lb-title" id="hud-lb-title">📊 실시간 순위</span>
+          <span class="hud-lb-toggle" id="hud-lb-toggle">▴</span>
+        </button>
         <div class="hud-lb-list" id="hud-lb-list"></div>
       </div>
 
@@ -119,8 +125,18 @@ export class HudOverlay {
     this.camLineEl = this.root.querySelector('#hud-cam')!;
     this.progressCanvas = this.root.querySelector('#hud-prog')!;
     this.progressCtx = this.progressCanvas.getContext('2d')!;
+    this.lbPanelEl = this.root.querySelector('#hud-lb-panel')!;
     this.lbTitleEl = this.root.querySelector('#hud-lb-title')!;
+    this.lbToggleEl = this.root.querySelector('#hud-lb-toggle')!;
     this.lbListEl = this.root.querySelector('#hud-lb-list')!;
+
+    const lbHeader = this.root.querySelector<HTMLButtonElement>('#hud-lb-header')!;
+    lbHeader.addEventListener('click', () => {
+      this.lbCollapsed = !this.lbCollapsed;
+      this.lbPanelEl.classList.toggle('collapsed', this.lbCollapsed);
+      lbHeader.setAttribute('aria-expanded', String(!this.lbCollapsed));
+      this.lbToggleEl.textContent = this.lbCollapsed ? '▾' : '▴';
+    });
     this.countdownEl = this.root.querySelector('#hud-countdown')!;
     this.carWarnEl = this.root.querySelector('#hud-car-warn')!;
     this.winnerBannerEl = this.root.querySelector('#hud-winner-banner')!;
@@ -326,7 +342,7 @@ export class HudOverlay {
     // 6. 우하단 실시간 이벤트 로그 (DOM 재사용)
     const logLen = sim.eventLog.length;
     if (logLen > 0) {
-      this.logEl.style.display = 'block';
+      this.logEl.style.display = 'flex';
       const start = Math.max(0, logLen - 5);
       for (let i = 0; i < 5; i++) {
         const idx = start + i;

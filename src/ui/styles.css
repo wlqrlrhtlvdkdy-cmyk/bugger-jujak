@@ -17,6 +17,7 @@ html, body {
 #app {
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -26,8 +27,8 @@ html, body {
 
 #stage-box {
   position: relative;
-  width: min(1280px, 100vw, calc(100vh * 16 / 9));
-  height: min(720px, 100vh, calc(100vw * 9 / 16));
+  width: min(1280px, 100vw, calc(100dvh * 16 / 9));
+  height: min(720px, 100dvh, calc(100vw * 9 / 16));
   background: #141020;
   border-radius: 12px;
   overflow: hidden;
@@ -42,6 +43,7 @@ html, body {
   height: 100%;
   display: block;
   cursor: grab;
+  touch-action: none;
 }
 
 #scene-canvas.dragging {
@@ -167,11 +169,44 @@ html, body {
   border: 2px solid rgba(140, 200, 255, 0.72);
 }
 
+.hud-lb-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: none;
+  border: none;
+  padding: 0;
+  margin-bottom: 7px;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+
 .hud-lb-title {
   font-size: 14px;
   font-weight: 800;
   color: #ffe282;
-  margin-bottom: 7px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-lb-toggle {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 800;
+  color: #9ecbff;
+  opacity: 0.85;
+}
+
+.hud-leaderboard.collapsed .hud-lb-header {
+  margin-bottom: 0;
+}
+
+.hud-leaderboard.collapsed .hud-lb-list {
+  display: none;
 }
 
 .hud-lb-list {
@@ -292,6 +327,8 @@ html, body {
   bottom: 52px;
   width: 376px;
   padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
   background: rgba(16, 14, 26, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.14);
   font-size: 12.5px;
@@ -430,8 +467,8 @@ html, body {
 }
 
 .setup-card {
-  width: min(640px, 100%);
-  max-height: calc(100% - 16px);
+  width: min(920px, 100%);
+  max-height: calc(100% - 12px);
   display: flex;
   flex-direction: column;
   background: #1e1a2b;
@@ -443,35 +480,51 @@ html, body {
 
 .setup-header {
   background: #2a2340;
-  padding: 16px 20px;
+  padding: 12px 20px;
   text-align: center;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
 }
 
 .setup-header h1 {
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 900;
   color: #ffd76a;
 }
 
 .setup-header p {
-  margin-top: 5px;
+  margin-top: 4px;
   font-size: 12.5px;
   color: #c8c4e0;
 }
 
 .setup-body {
-  padding: 16px 20px;
+  padding: 14px 18px;
   overflow-y: auto;
+  display: grid;
+  grid-template-columns: minmax(250px, 310px) 1fr;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.setup-col-participants {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+  min-height: 0;
+}
+
+.setup-col-options {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .field-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   font-size: 13px;
   font-weight: 700;
 }
@@ -479,22 +532,22 @@ html, body {
 .count-pill {
   color: #9cd6f5;
   font-weight: 800;
+  flex-shrink: 0;
 }
 
 .participants-textarea {
   width: 100%;
-  height: 128px;
-  min-height: 110px;
-  flex-shrink: 0;
+  flex: 1 1 auto;
+  min-height: 220px;
   background: #151221;
   color: #ffffff;
   border: 2px solid #362e52;
   border-radius: 10px;
-  padding: 10px 12px;
+  padding: 9px 11px;
   font-family: inherit;
   font-size: 13.5px;
   line-height: 1.45;
-  resize: vertical;
+  resize: none;
   user-select: text;
 }
 
@@ -511,7 +564,21 @@ html, body {
 .btn-strip {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 6px;
+}
+
+.sample-fill-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sample-num-input {
+  width: 72px;
+  padding: 5px 6px;
+  font-size: 12.5px;
 }
 
 .sub-btn {
@@ -542,16 +609,37 @@ html, body {
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
+}
+
+.opt-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
 
 .opt-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  font-size: 13.5px;
+  font-size: 13px;
+}
+
+.opt-row.opt-stack {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.opt-select-pair {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
 }
 
 .opt-row label {
@@ -568,14 +656,14 @@ html, body {
   color: #fff;
   border: 1.5px solid #453a66;
   border-radius: 8px;
-  padding: 5px 10px;
-  font-size: 13.5px;
+  padding: 5px 9px;
+  font-size: 13px;
   font-weight: 700;
   font-family: inherit;
 }
 
 .num-input {
-  width: 86px;
+  width: 72px;
   text-align: center;
 }
 
@@ -635,17 +723,18 @@ html, body {
 }
 
 .setup-footer {
-  padding: 14px 20px;
+  padding: 12px 18px;
   background: #1b1727;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
+  flex-shrink: 0;
 }
 
 .start-btn {
   width: 100%;
-  padding: 13px 16px;
+  padding: 12px 16px;
   border: none;
   border-radius: 12px;
   background: linear-gradient(135deg, #f27922, #ff9638);
@@ -849,9 +938,392 @@ html, body {
   background: #ff8e3c;
 }
 
-@media (max-width: 780px) {
-  .hud-status { width: 280px; }
-  .hud-leaderboard { width: 205px; }
-  .hud-log { width: 280px; }
-  .hud-shortcuts { display: none; }
+/* ==================== Responsive / Mobile ==================== */
+
+/* 모바일·태블릿 세로 또는 소형 화면에서는 스테이지를 전체 화면으로 확장 */
+@media (max-width: 900px), (max-aspect-ratio: 11/10), (max-height: 540px) {
+  #stage-box {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+/* 중형/소형 폭: HUD 및 설정·결과 모달 모바일 최적화 */
+@media (max-width: 820px) {
+  .modal-backdrop {
+    padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+  }
+
+  /* 설정 모달: 모바일 1컬럼 컴팩트 (일반 스마트폰 세로 화면에서도 스크롤 최소화) */
+  .setup-card {
+    width: 100%;
+    max-height: 100%;
+    border-radius: 16px;
+  }
+
+  .setup-header {
+    padding: 9px 14px;
+  }
+
+  .setup-header h1 {
+    font-size: 17px;
+  }
+
+  .setup-body {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .setup-col-participants {
+    gap: 6px;
+  }
+
+  .field-head {
+    font-size: 12.5px;
+  }
+
+  .participants-textarea {
+    min-height: 76px;
+    height: 76px;
+    flex: 0 0 auto;
+    font-size: 13px;
+    padding: 7px 10px;
+  }
+
+  .sub-btn {
+    padding: 6px 10px;
+    font-size: 12px;
+    min-height: 32px;
+  }
+
+  .opt-grid {
+    padding: 9px 10px;
+    gap: 7px;
+  }
+
+  .opt-pair {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .opt-row {
+    font-size: 12.5px;
+    gap: 6px;
+  }
+
+  .opt-pair .opt-row {
+    gap: 4px;
+  }
+
+  .num-input {
+    width: 58px;
+    padding: 4px 6px;
+    font-size: 13px;
+    min-height: 32px;
+  }
+
+  .sample-num-input {
+    width: 66px;
+  }
+
+  .sel-input {
+    padding: 5px 8px;
+    font-size: 12.5px;
+    min-height: 32px;
+  }
+
+  .opt-select-pair {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+  }
+
+  .radio-group {
+    gap: 5px;
+  }
+
+  .radio-chip {
+    padding: 4px 8px;
+    font-size: 12px;
+    min-height: 30px;
+  }
+
+  .toggle-chip {
+    padding: 5px 9px;
+    font-size: 12px;
+    min-height: 32px;
+  }
+
+  .setup-footer {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+
+  .start-btn {
+    padding: 11px 14px;
+    font-size: 15px;
+  }
+
+  /* 모바일 HUD: 상단 상태 바 풀폭 + 아래 우측 접이식 순위표 + 하단 가로 스와이프 툴바 */
+  .hud-status {
+    top: calc(8px + env(safe-area-inset-top));
+    left: 8px;
+    right: 8px;
+    width: auto;
+    padding: 8px 11px;
+    border-radius: 12px;
+  }
+
+  .hud-title,
+  .hud-timer {
+    font-size: 14px;
+  }
+
+  .hud-stats-line {
+    margin-top: 3px;
+    font-size: 12px;
+  }
+
+  .hud-cam-line {
+    margin-top: 2px;
+    font-size: 11.5px;
+  }
+
+  .hud-progress-canvas {
+    height: 12px;
+    margin-top: 6px;
+  }
+
+  .hud-rec-badge {
+    top: calc(108px + env(safe-area-inset-top));
+    left: 8px;
+    padding: 4px 9px;
+    font-size: 11.5px;
+  }
+
+  .hud-leaderboard {
+    top: calc(108px + env(safe-area-inset-top));
+    right: 8px;
+    width: min(196px, 56vw);
+    padding: 7px 9px;
+    border-radius: 11px;
+  }
+
+  .hud-lb-header {
+    margin-bottom: 5px;
+  }
+
+  .hud-lb-title {
+    font-size: 12px;
+  }
+
+  .hud-lb-row {
+    font-size: 11.5px;
+    padding: 2px 4px;
+  }
+
+  /* 모바일에서는 3D 시야 확보를 위해 Top 5만 표시 (헤더 탭으로 전체 접기 가능) */
+  .hud-lb-row:nth-child(n + 6) {
+    display: none !important;
+  }
+
+  .hud-center-stack {
+    top: calc(144px + env(safe-area-inset-top));
+    width: calc(100% - 16px);
+  }
+
+  .hud-banner {
+    font-size: 13px;
+    padding: 7px 12px;
+    white-space: normal;
+    max-width: 100%;
+    line-height: 1.35;
+  }
+
+  .hud-countdown {
+    top: 34%;
+    font-size: 56px;
+  }
+
+  .hud-log {
+    left: 8px;
+    right: 8px;
+    bottom: calc(62px + env(safe-area-inset-bottom));
+    width: auto;
+    padding: 6px 10px;
+    font-size: 11px;
+    line-height: 1.4;
+    display: flex;
+    flex-direction: column-reverse;
+    max-height: 54px;
+    overflow: hidden;
+  }
+
+  .hud-bottom-bar {
+    left: 8px;
+    right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    padding: 6px 8px;
+    border-radius: 12px;
+  }
+
+  .hud-shortcuts {
+    display: none;
+  }
+
+  .hud-btn-group {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+  }
+
+  .hud-btn-group::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hud-mini-btn {
+    flex-shrink: 0;
+    padding: 7px 11px;
+    font-size: 12.5px;
+    min-height: 34px;
+    border-radius: 8px;
+  }
+
+  /* 결과 모달 모바일 최적화 */
+  .finish-card {
+    width: 100%;
+    max-height: 100%;
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .finish-title {
+    font-size: 19px;
+  }
+
+  .finish-sub {
+    font-size: 12px;
+  }
+
+  .winner-scroll {
+    flex: 1 1 auto;
+    max-height: 44dvh;
+    margin-top: 10px;
+  }
+
+  .winner-row {
+    padding: 7px 10px;
+  }
+
+  .winner-left {
+    font-size: 14px;
+  }
+
+  .winner-time {
+    font-size: 12px;
+  }
+
+  .finish-rec-banner {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .finish-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    margin-top: 12px;
+  }
+
+  .action-btn {
+    padding: 10px 8px;
+    font-size: 12.5px;
+    width: 100%;
+  }
+}
+
+/* 초소형 스마트폰 (폭 400px 이하) 미세 조정 */
+@media (max-width: 400px) {
+  .opt-pair {
+    gap: 6px;
+  }
+
+  .opt-pair .opt-row label {
+    font-size: 11.5px;
+  }
+
+  .num-input {
+    width: 52px;
+  }
+
+  .radio-chip {
+    padding: 4px 6.5px;
+    font-size: 11.5px;
+  }
+}
+
+/* 가로 모드 스마트폰 (높이 500px 이하): 2컬럼 설정 모달 컴팩트 유지 */
+@media (max-height: 500px) and (orientation: landscape) {
+  .modal-backdrop {
+    padding: 6px;
+  }
+
+  .setup-card {
+    max-height: 100%;
+    border-radius: 14px;
+  }
+
+  .setup-header {
+    padding: 6px 14px;
+  }
+
+  .setup-header h1 {
+    font-size: 16px;
+  }
+
+  .setup-body {
+    grid-template-columns: minmax(200px, 260px) 1fr;
+    gap: 10px;
+    padding: 8px 12px;
+  }
+
+  .participants-textarea {
+    min-height: 120px;
+    height: auto;
+    flex: 1 1 auto;
+  }
+
+  .opt-grid {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .setup-footer {
+    padding: 7px 12px;
+    gap: 4px;
+  }
+
+  .start-btn {
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+
+  .hud-shortcuts {
+    display: none;
+  }
+
+  .hud-lb-row:nth-child(n + 6) {
+    display: none !important;
+  }
+
+  .hud-log {
+    display: none !important;
+  }
 }

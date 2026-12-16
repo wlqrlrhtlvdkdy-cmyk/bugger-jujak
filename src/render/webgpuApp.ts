@@ -128,11 +128,11 @@ export class RaceWebGPUApp {
 
   resize(): void {
     const parent = this.canvas.parentElement;
-    const boxW = Math.max(320, parent ? parent.clientWidth : 1280);
+    const boxW = Math.max(240, parent ? parent.clientWidth : 1280);
     const boxH = Math.max(180, parent ? parent.clientHeight : 720);
     const aspect = boxW / boxH;
 
-    // 720p 상자 기준 내부 렌더링 해상도 (기본 balanced = 1280×720 1:1)
+    // 720p 기준 내부 렌더링 해상도 (세로 모바일 화면에서는 가로·세로 비율 유지)
     const maxHeight =
       this.currentQuality === 'performance' ? 540 :
       this.currentQuality === 'high' ? 720 : 720;
@@ -141,8 +141,10 @@ export class RaceWebGPUApp {
       : 1;
 
     const renderH = Math.min(boxH, maxHeight);
-    const renderW = Math.max(320, Math.round(renderH * aspect));
+    const renderW = Math.max(240, Math.round(renderH * aspect));
 
+    // 모바일 세로 화면(aspect < 1)에서는 트랙 좌우가 좁아 보이지 않도록 FOV 자동 보정
+    this.camera.fov = aspect < 1 ? Math.min(68, 52 + (1 - aspect) * 28) : 52;
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(dpr);

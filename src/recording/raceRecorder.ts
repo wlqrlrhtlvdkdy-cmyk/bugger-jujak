@@ -430,7 +430,24 @@ export class RaceRecorder {
     if (sceneCanvas.width === 0 || sceneCanvas.height === 0) return;
 
     try {
-      this.compositeCtx.drawImage(sceneCanvas, 0, 0, RECORD_WIDTH, RECORD_HEIGHT);
+      const sw = sceneCanvas.width;
+      const sh = sceneCanvas.height;
+      const srcAspect = sw / sh;
+      const dstAspect = RECORD_WIDTH / RECORD_HEIGHT;
+
+      if (Math.abs(srcAspect - dstAspect) < 0.02) {
+        this.compositeCtx.drawImage(sceneCanvas, 0, 0, RECORD_WIDTH, RECORD_HEIGHT);
+      } else if (srcAspect > dstAspect) {
+        // 더 넓은 원본: 좌우 중앙 크롭
+        const cropW = sh * dstAspect;
+        const sx = (sw - cropW) * 0.5;
+        this.compositeCtx.drawImage(sceneCanvas, sx, 0, cropW, sh, 0, 0, RECORD_WIDTH, RECORD_HEIGHT);
+      } else {
+        // 세로(모바일) 원본: 상하 중앙 크롭으로 왜곡 없이 16:9 채움
+        const cropH = sw / dstAspect;
+        const sy = (sh - cropH) * 0.5;
+        this.compositeCtx.drawImage(sceneCanvas, 0, sy, sw, cropH, 0, 0, RECORD_WIDTH, RECORD_HEIGHT);
+      }
       this.compositeCtx.drawImage(this.overlayCanvas, 0, 0);
     } catch {
       // 일시적 WebGPU/WebGL 컨텍스트 프레임 누락 방어
