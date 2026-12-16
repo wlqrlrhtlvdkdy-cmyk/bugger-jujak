@@ -15,9 +15,9 @@ html, body {
 }
 
 #app {
-  width: 100vw;
+  width: 100%;
   height: 100vh;
-  height: 100dvh;
+  height: var(--app-height, 100dvh);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -25,15 +25,24 @@ html, body {
   background: radial-gradient(circle at 50% 35%, #1d1633 0%, #0b0814 100%);
 }
 
+/* 기본(모바일·바형 스마트폰 포함): 기기 화면 비율에 맞춰 전체 화면 채움 */
 #stage-box {
   position: relative;
-  width: min(1280px, 100vw, calc(100dvh * 16 / 9));
-  height: min(720px, 100dvh, calc(100vw * 9 / 16));
+  width: 100%;
+  height: 100%;
   background: #141020;
-  border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.72), 0 0 0 1.5px rgba(255, 215, 106, 0.24);
   flex-shrink: 0;
+}
+
+/* 데스크톱 넓은 가로 화면에서만 16:9 1280×720 프레임으로 표시 */
+@media (min-width: 960px) and (min-aspect-ratio: 4/3) and (min-height: 560px) {
+  html:not(.is-mobile):not(.is-portrait) #stage-box {
+    width: min(1280px, 100vw, calc(var(--app-height, 100dvh) * 16 / 9));
+    height: min(720px, var(--app-height, 100dvh), calc(100vw * 9 / 16));
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.72), 0 0 0 1.5px rgba(255, 215, 106, 0.24);
+  }
 }
 
 #scene-canvas {
@@ -938,29 +947,21 @@ html, body {
   background: #ff8e3c;
 }
 
-/* ==================== Responsive / Mobile ==================== */
+/* ==================== Responsive / Mobile (Bar-type Smartphone Portrait & Small Screens) ==================== */
 
-/* 모바일·태블릿 세로 또는 소형 화면에서는 스테이지를 전체 화면으로 확장 */
-@media (max-width: 900px), (max-aspect-ratio: 11/10), (max-height: 540px) {
-  #stage-box {
-    width: 100%;
-    height: 100%;
-    border-radius: 0;
-    box-shadow: none;
-  }
-}
-
-/* 중형/소형 폭: HUD 및 설정·결과 모달 모바일 최적화 */
-@media (max-width: 820px) {
+/* 바형 스마트폰 세로 화면(9:18~9:21) 및 소형 폭 모바일 전용 UI/UX */
+@media (max-width: 860px), (orientation: portrait) {
   .modal-backdrop {
-    padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+    padding: max(6px, env(safe-area-inset-top)) 6px max(6px, env(safe-area-inset-bottom));
+    align-items: stretch;
   }
 
-  /* 설정 모달: 모바일 1컬럼 컴팩트 (일반 스마트폰 세로 화면에서도 스크롤 최소화) */
+  /* 바형 스마트폰 전체 높이를 채우는 설정 화면 (남는 세로 공간은 참가자 입력창이 자동 확장) */
   .setup-card {
     width: 100%;
+    height: 100%;
     max-height: 100%;
-    border-radius: 16px;
+    border-radius: 14px;
   }
 
   .setup-header {
@@ -972,13 +973,23 @@ html, body {
   }
 
   .setup-body {
-    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
     gap: 8px;
     padding: 10px 12px;
+    overflow-y: auto;
   }
 
   .setup-col-participants {
+    flex: 1 1 auto;
+    min-height: 112px;
     gap: 6px;
+  }
+
+  .setup-col-options {
+    flex: 0 0 auto;
   }
 
   .field-head {
@@ -986,11 +997,11 @@ html, body {
   }
 
   .participants-textarea {
-    min-height: 76px;
-    height: 76px;
-    flex: 0 0 auto;
-    font-size: 13px;
-    padding: 7px 10px;
+    flex: 1 1 auto;
+    min-height: 62px;
+    height: auto;
+    font-size: 13.5px;
+    padding: 8px 10px;
   }
 
   .sub-btn {
@@ -1002,6 +1013,8 @@ html, body {
   .opt-grid {
     padding: 9px 10px;
     gap: 7px;
+    height: auto;
+    justify-content: flex-start;
   }
 
   .opt-pair {
@@ -1052,6 +1065,20 @@ html, body {
     min-height: 30px;
   }
 
+  /* 아바타 6종을 바형 스마트폰 폭에 맞춰 깔끔한 3×2 그리드로 배치 */
+  .opt-row.opt-stack .radio-group {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+
+  .opt-row.opt-stack .radio-chip {
+    justify-content: center;
+    padding: 5px 4px;
+    font-size: 12px;
+  }
+
   .toggle-chip {
     padding: 5px 9px;
     font-size: 12px;
@@ -1064,11 +1091,11 @@ html, body {
   }
 
   .start-btn {
-    padding: 11px 14px;
-    font-size: 15px;
+    padding: 12px 14px;
+    font-size: 15.5px;
   }
 
-  /* 모바일 HUD: 상단 상태 바 풀폭 + 아래 우측 접이식 순위표 + 하단 가로 스와이프 툴바 */
+  /* 바형 스마트폰 HUD: 상단 상태 바 풀폭 + 아래 우측 접이식 순위표 + 하단 가로 스와이프 툴바 */
   .hud-status {
     top: calc(8px + env(safe-area-inset-top));
     left: 8px;
@@ -1202,6 +1229,7 @@ html, body {
     max-height: 100%;
     padding: 14px;
     border-radius: 16px;
+    margin: auto 0;
   }
 
   .finish-title {

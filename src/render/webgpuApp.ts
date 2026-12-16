@@ -143,8 +143,8 @@ export class RaceWebGPUApp {
     const renderH = Math.min(boxH, maxHeight);
     const renderW = Math.max(240, Math.round(renderH * aspect));
 
-    // 모바일 세로 화면(aspect < 1)에서는 트랙 좌우가 좁아 보이지 않도록 FOV 자동 보정
-    this.camera.fov = aspect < 1 ? Math.min(68, 52 + (1 - aspect) * 28) : 52;
+    // 바형 모바일 세로 화면(aspect < 1)에서는 트랙 좌우가 좁아 보이지 않도록 FOV 보정
+    this.camera.fov = aspect < 1 ? Math.min(76, 52 + (1 - aspect) * 44) : 52;
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(dpr);

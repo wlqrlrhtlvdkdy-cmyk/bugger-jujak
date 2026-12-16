@@ -194,9 +194,28 @@ class RaceRaffleController {
   }
 
   private bindInputs(): void {
-    window.addEventListener('resize', () => this.app.resize());
+    const syncViewport = () => {
+      const vv = window.visualViewport;
+      const w = Math.round(vv ? vv.width : window.innerWidth);
+      const h = Math.round(vv ? vv.height : window.innerHeight);
+      const isPortrait = h > w;
+      const isCoarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+      const isMobile = isPortrait || w <= 860 || (isCoarse && Math.min(w, h) <= 900);
+
+      const root = document.documentElement;
+      root.style.setProperty('--app-width', `${w}px`);
+      root.style.setProperty('--app-height', `${h}px`);
+      root.classList.toggle('is-portrait', isPortrait);
+      root.classList.toggle('is-mobile', isMobile);
+      this.app.resize();
+    };
+
+    syncViewport();
+    window.addEventListener('resize', syncViewport);
+    window.visualViewport?.addEventListener('resize', syncViewport);
     window.addEventListener('orientationchange', () => {
-      setTimeout(() => this.app.resize(), 120);
+      setTimeout(syncViewport, 120);
+      setTimeout(syncViewport, 320);
     });
 
     document.addEventListener('visibilitychange', () => {
