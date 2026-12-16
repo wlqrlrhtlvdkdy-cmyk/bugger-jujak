@@ -199,13 +199,14 @@ class RaceRaffleController {
       const w = Math.round(vv ? vv.width : window.innerWidth);
       const h = Math.round(vv ? vv.height : window.innerHeight);
       const isPortrait = h > w;
-      const isCoarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
-      const isMobile = isPortrait || w <= 860 || (isCoarse && Math.min(w, h) <= 900);
+      const isCoarsePointer = window.matchMedia?.('(pointer: coarse) and (hover: none)').matches ?? false;
+      const isMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+      const isMobile = isCoarsePointer || isMobileUa;
 
       const root = document.documentElement;
       root.style.setProperty('--app-width', `${w}px`);
       root.style.setProperty('--app-height', `${h}px`);
-      root.classList.toggle('is-portrait', isPortrait);
+      root.classList.toggle('is-portrait', isMobile && isPortrait);
       root.classList.toggle('is-mobile', isMobile);
       this.app.resize();
     };
