@@ -8,6 +8,7 @@ import {
   RaceConfig,
   TargetFps,
 } from '../types';
+import { ArcaImportModal } from './ArcaImportModal';
 
 export function parseParticipantText(raw: string): string[] {
   const items: string[] = [];
@@ -22,16 +23,19 @@ export function parseParticipantText(raw: string): string[] {
 
 export class SetupModal {
   private readonly container: HTMLElement;
+  private readonly arcaModal: ArcaImportModal;
   private overlay: HTMLDivElement | null = null;
 
   constructor(container: HTMLElement) {
     this.container = container;
+    this.arcaModal = new ArcaImportModal(container);
   }
 
   show(
     prevConfig: RaceConfig | null,
     backendName: 'WebGPU' | 'WebGL2',
     onStart: (config: RaceConfig) => void,
+    importNotice?: string | null,
   ): void {
     this.hide();
 
@@ -68,6 +72,7 @@ export class SetupModal {
                 <button type="button" class="sub-btn highlight" id="btn-fill-n">명 채우기</button>
               </div>
               <button type="button" class="sub-btn" id="btn-clear">비우기</button>
+              <button type="button" class="sub-btn arca-btn" id="btn-arca-import">💬 아카 댓글</button>
             </div>
           </div>
 
@@ -165,11 +170,18 @@ export class SetupModal {
 
     textarea.value = initNames.join('\n');
 
-    const updateCount = () => {
+    const updateCount = (extraNote?: string) => {
       const n = parseParticipantText(textarea.value).length;
-      countEl.textContent = `총 ${n}명`;
+      countEl.textContent = extraNote ? `총 ${n}명 · ${extraNote}` : `총 ${n}명`;
     };
-    textarea.addEventListener('input', updateCount);
+    if (importNotice) {
+      updateCount(importNotice);
+    }
+    textarea.addEventListener('input', () => updateCount());
+
+    backdrop.querySelector('#btn-arca-import')!.addEventListener('click', () => {
+      this.arcaModal.show();
+    });
 
     const sampleInput = backdrop.querySelector<HTMLInputElement>('#sample-n')!;
     const fillCustomSample = () => {
@@ -230,6 +242,7 @@ export class SetupModal {
   }
 
   hide(): void {
+    this.arcaModal.hide();
     if (this.overlay) {
       this.overlay.remove();
       this.overlay = null;

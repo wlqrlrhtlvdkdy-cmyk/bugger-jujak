@@ -604,6 +604,16 @@ html, body {
   color: #ffe38f;
 }
 
+.sub-btn.arca-btn {
+  background: #203747;
+  border-color: rgba(116, 214, 245, 0.55);
+  color: #aef0ff;
+}
+
+.sub-btn.arca-btn:hover {
+  background: #2b4c61;
+}
+
 .opt-grid {
   background: #26203a;
   border-radius: 12px;
@@ -935,6 +945,176 @@ html, body {
 
 .action-btn.primary:hover {
   background: #ff8e3c;
+}
+
+.action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ==================== Arca Comment Import Modal ==================== */
+.arca-modal-backdrop {
+  z-index: 45;
+  background: rgba(8, 6, 16, 0.82);
+}
+
+.arca-card {
+  width: min(620px, 100%);
+  max-height: calc(100% - 16px);
+  display: flex;
+  flex-direction: column;
+  background: #1d1a2c;
+  border: 2px solid #5988b0;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72);
+}
+
+.arca-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #252238;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.arca-title {
+  font-size: 15.5px;
+  font-weight: 900;
+  color: #a8ecff;
+}
+
+.arca-close-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #eae6ff;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.arca-close-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.arca-body {
+  padding: 14px 16px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.arca-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.arca-info-box {
+  background: rgba(34, 52, 68, 0.55);
+  border: 1px solid rgba(121, 216, 245, 0.28);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #d7ebf7;
+}
+
+.arca-info-box code {
+  background: rgba(0, 0, 0, 0.35);
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: #ffe28a;
+  font-size: 12px;
+}
+
+.bookmarklet-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px;
+  border-radius: 12px;
+  background: #161322;
+  border: 1.5px dashed rgba(121, 216, 245, 0.48);
+}
+
+.bookmarklet-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #257ea8, #36a4cc);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 900;
+  text-decoration: none;
+  cursor: grab;
+  box-shadow: 0 5px 16px rgba(45, 148, 190, 0.42);
+}
+
+.bookmarklet-pill:hover {
+  filter: brightness(1.08);
+}
+
+.arca-steps {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: #d8d5eb;
+}
+
+.arca-steps code {
+  background: rgba(0, 0, 0, 0.35);
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: #a8ecff;
+}
+
+.arca-url-helper {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.arca-url-helper label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #c8d2eb;
+}
+
+.arca-url-row {
+  display: flex;
+  gap: 6px;
+}
+
+.arca-text-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: #141120;
+  color: #fff;
+  border: 1.5px solid #453a66;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  font-family: inherit;
+  user-select: text;
+}
+
+.arca-text-input:focus {
+  outline: none;
+  border-color: #79d8f5;
 }
 
 /* ==================== Mobile-Only UI/UX (PC 인터페이스와 완전 분리) ==================== */
@@ -1282,6 +1462,17 @@ html.is-mobile .action-btn {
   padding: 10px 8px;
   font-size: 12.5px;
   width: 100%;
+}
+
+html.is-mobile .arca-card {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  border-radius: 14px;
+}
+
+html.is-mobile .arca-body {
+  padding: 12px;
 }
 
 /* 초소형 스마트폰 (폭 400px 이하) 미세 조정 */

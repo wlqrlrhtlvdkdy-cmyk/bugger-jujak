@@ -8,6 +8,11 @@ import { NameplateMode, RaceConfig } from './types';
 import { FinishModal } from './ui/FinishModal';
 import { HudOverlay } from './ui/HudOverlay';
 import { SetupModal } from './ui/SetupModal';
+import {
+  decodeArcaHashPayload,
+  filterArcaAuthors,
+  payloadToAuthors,
+} from './utils/arcaCommentParser';
 
 const FIXED_DT = 1 / 60;
 const HUD_INTERVAL_SEC = 0.065; // ~15Hz DOM 갱신
@@ -24,6 +29,7 @@ class RaceRaffleController {
 
   private sim: RaceSimulation | null = null;
   private config: RaceConfig | null = null;
+  private pendingImportNotice: string | null = null;
   private inSetup = true;
   private isLoadingRace = false;
   private paused = false;
@@ -80,10 +86,60 @@ class RaceRaffleController {
 
   async boot(): Promise<void> {
     await this.app.init();
+    this.consumeArcaHashImport();
+    window.addEventListener('hashchange', () => {
+      if (this.consumeArcaHashImport() && this.inSetup) {
+        this.openSetup();
+      }
+    });
     this.openSetup();
     this.nextFrameMs = 0;
     this.lastRenderMs = 0;
     this.rafId = requestAnimationFrame(this.loop);
+  }
+
+  private consumeArcaHashImport(): boolean {
+    const payload = decodeArcaHashPayload(window.location.hash);
+    if (!payload) return false;
+
+    const rawAuthors = payloadToAuthors(payload);
+    let parsed = filterArcaAuthors(
+      rawAuthors,
+      payload.articleAuthor ?? null,
+      payload.title ?? null,
+      { dedupe: true, excludeArticleAuthor: true, excludeGuests: false },
+    );
+    if (parsed.names.length === 0 && rawAuthors.length > 0) {
+      parsed = filterArcaAuthors(
+        rawAuthors,
+        payload.articleAuthor ?? null,
+        payload.title ?? null,
+        { dedupe: true, excludeArticleAuthor: false, excludeGuests: false },
+      );
+    }
+
+    // URL 해시 정리 (새로고침 시 중복 적용 방지)
+    try {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch {
+      // ignore
+    }
+
+    if (parsed.names.length === 0) return false;
+
+    this.config = {
+      participants: parsed.names,
+      winnerCount: this.config ? Math.min(this.config.winnerCount, parsed.names.length) : Math.min(3, parsed.names.length),
+      targetDuration: this.config ? this.config.targetDuration : 60,
+      carFrequency: this.config ? this.config.carFrequency : 'normal',
+      avatarMode: this.config ? this.config.avatarMode : 'mix',
+      nameplateMode: this.config ? this.config.nameplateMode : 'all',
+      qualityPreset: this.config ? this.config.qualityPreset : 'high',
+      targetFps: this.config ? this.config.targetFps : 60,
+      recordVideo: this.config ? this.config.recordVideo : false,
+    };
+    this.pendingImportNotice = `아카 댓글 ${parsed.names.length}명 불러옴 (고정 ${parsed.fixedCount} · 반고 ${parsed.semiCount})`;
+    return true;
   }
 
   private openSetup(): void {
@@ -97,9 +153,16 @@ class RaceRaffleController {
     this.finishModal.hide();
     this.hud.setVisible(false);
     this.sound.stopBgm();
-    this.setupModal.show(this.config, this.app.backendName, (cfg) => {
-      void this.startRace(cfg);
-    });
+    const notice = this.pendingImportNotice;
+    this.pendingImportNotice = null;
+    this.setupModal.show(
+      this.config,
+      this.app.backendName,
+      (cfg) => {
+        void this.startRace(cfg);
+      },
+      notice,
+    );
   }
 
   private async startRace(cfg: RaceConfig): Promise<void> {
