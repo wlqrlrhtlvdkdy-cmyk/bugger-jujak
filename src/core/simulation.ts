@@ -1046,9 +1046,38 @@ export class RaceSimulation {
           this.abductRacerByCeo(id);
           return;
         } else {
-          // 아슬아슬 통과 (실격 면제) 스파크 연출
+          // 실격하지 않은 참가자는 각그랜저 옆으로 살짝 밀림 (트랙 밖 낙하/실격 방지)
+          const safeMaxD = this.track.halfWidth - RACER_RADIUS - 0.15;
+          const dd = rd - car.d;
+          let sideSign: number;
+          if (Math.abs(dd) >= 0.25) {
+            sideSign = dd >= 0 ? 1.0 : -1.0;
+          } else {
+            sideSign = car.d >= 0 ? -1.0 : 1.0;
+          }
+          const sideClearance = car.halfWid + RACER_RADIUS + 0.25;
+          const candidateD = car.d + sideSign * sideClearance;
+          if (Math.abs(candidateD) > safeMaxD && Math.abs(car.d - sideSign * sideClearance) < Math.abs(candidateD)) {
+            sideSign = -sideSign;
+          }
+
+          if (st === RACER_STATE.RUNNING || st === RACER_STATE.RECOVERING) {
+            const targetSideD = clamp(car.d + sideSign * sideClearance, -safeMaxD, safeMaxD);
+            pool.d[id] = clamp(lerp(rd, targetSideD, 0.55), -safeMaxD, safeMaxD);
+            pool.vd[id] = sideSign * this.rng.uniform(7.5, 10.5);
+            pool.vh[id] = Math.max(pool.vh[id], 3.2);
+            pool.bonkTimer[id] = Math.max(pool.bonkTimer[id], 0.52);
+            pool.squash[id] = 0.78;
+            this.track.trackToWorldInto(rs, pool.d[id], pool.h[id], pool.worldPos, id * 3);
+          } else {
+            // 이미 공중에 떠 있는 경우 트랙 밖으로 떨어지지 않도록 안쪽 안전 범위로만 가볍게 유도
+            const inwardSign = rd >= 0 ? -1.0 : 1.0;
+            pool.d[id] = clamp(rd + inwardSign * 0.45, -safeMaxD, safeMaxD);
+            pool.vd[id] = inwardSign * Math.min(Math.abs(pool.vd[id]), 6.0);
+          }
+
           pool.recentEventTimer[id] = 1.6;
-          this.track.trackToWorldInto(rs, rd, pool.h[id] + 1.0, this.tmpP, 0);
+          this.track.trackToWorldInto(rs, pool.d[id], pool.h[id] + 1.0, this.tmpP, 0);
           this.particles.spawn(this.tmpP[0], this.tmpP[1], this.tmpP[2], 1.0, 0.96, 0.65, 6, 6.0, this.rng);
         }
       }
