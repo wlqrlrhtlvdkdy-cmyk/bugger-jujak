@@ -52,6 +52,7 @@ export const EXPR_INDEX = {
 export const RACER_FLAG = {
   LAUNCHED_BY_CAR: 1 << 0,
   BOUNDARY_CHECKED: 1 << 1,
+  ABDUCTED_BY_CEO: 1 << 2,
 } as const;
 
 export interface RaceConfig {
@@ -99,6 +100,31 @@ export interface OncomingCar {
   sirenPhase: number;
 }
 
+export type CeoCarPhase = 'IDLE' | 'CHASING' | 'UTURN' | 'RETURNING' | 'DONE';
+
+export interface CeoGrandeurCar {
+  phase: CeoCarPhase;
+  s: number;
+  d: number;
+  speed: number;
+  vs: number;
+  vd: number;
+  yawOffset: number;
+  uturnStartYaw: number;
+  uturnTargetYaw: number;
+  uturnProgress: number;
+  zigzagPhase: number;
+  wheelAngle: number;
+  posePhase: number;
+  halfLen: number;
+  halfWid: number;
+  elimProbPerTouch: number;
+  victimRacerId: number | null;
+  victimName: string;
+  spawnElapsed: number;
+  abductElapsed: number;
+}
+
 export interface WinnerRecord {
   racerId: number;
   name: string;
@@ -113,6 +139,7 @@ export interface EliminatedRecord {
   name: string;
   eliminatedTime: number;
   s: number;
+  reason?: 'out_of_track' | 'abducted';
 }
 
 export const DEFAULT_PARTICIPANTS: string[] = [

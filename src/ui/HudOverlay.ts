@@ -36,6 +36,8 @@ export class HudOverlay {
   private lbCollapsed = false;
   private countdownEl!: HTMLElement;
   private carWarnEl!: HTMLElement;
+  private ceoSearchEl!: HTMLElement;
+  private ceoAbductEl!: HTMLElement;
   private winnerBannerEl!: HTMLElement;
   private finishFocusEl!: HTMLElement;
   private logEl!: HTMLElement;
@@ -92,6 +94,8 @@ export class HudOverlay {
       </div>
 
       <div class="hud-center-stack">
+        <div class="hud-banner ceo-search" id="hud-ceo-search" style="display:none">대표님이 버터로 납치해갈 대상을 탐색 중...</div>
+        <div class="hud-banner ceo-abduct" id="hud-ceo-abduct" style="display:none"></div>
         <div class="hud-banner car-warn" id="hud-car-warn" style="display:none">⚠ 전방 역주행 자동차 출현! 조심하세요! ⚠</div>
         <div class="hud-banner winner-banner" id="hud-winner-banner" style="display:none"></div>
         <div class="hud-banner finish-focus" id="hud-finish-focus" style="display:none"></div>
@@ -139,6 +143,8 @@ export class HudOverlay {
     });
     this.countdownEl = this.root.querySelector('#hud-countdown')!;
     this.carWarnEl = this.root.querySelector('#hud-car-warn')!;
+    this.ceoSearchEl = this.root.querySelector('#hud-ceo-search')!;
+    this.ceoAbductEl = this.root.querySelector('#hud-ceo-abduct')!;
     this.winnerBannerEl = this.root.querySelector('#hud-winner-banner')!;
     this.finishFocusEl = this.root.querySelector('#hud-finish-focus')!;
     this.logEl = this.root.querySelector('#hud-log')!;
@@ -322,6 +328,14 @@ export class HudOverlay {
       this.countdownEl.style.display = 'none';
     }
 
+    this.ceoSearchEl.style.display = sim.isCeoSearching ? 'block' : 'none';
+    if (sim.ceoAbductBannerTimer > 0 && sim.ceoAbductBannerText) {
+      this.ceoAbductEl.style.display = 'block';
+      this.ceoAbductEl.textContent = sim.ceoAbductBannerText;
+    } else {
+      this.ceoAbductEl.style.display = 'none';
+    }
+
     this.carWarnEl.style.display = sim.carWarningTimer > 0 ? 'block' : 'none';
 
     if (sim.winnerBannerTimer > 0 && sim.winnerBannerText) {
@@ -423,6 +437,17 @@ export class HudOverlay {
         const px = 4 + (cs / totalLen) * (w - 10);
         ctx.fillRect(px - 4, 2, 8, h - 4);
       }
+    }
+
+    // 대표님 각그랜저 블랙+골드 마커
+    if (sim.ceoCar && sim.ceoCar.phase !== 'IDLE' && sim.ceoCar.phase !== 'DONE') {
+      const frac = clamp(sim.ceoCar.s / totalLen, 0, 1);
+      const px = 4 + frac * (w - 10);
+      ctx.fillStyle = '#141418';
+      ctx.fillRect(px - 5, 1, 10, h - 2);
+      ctx.strokeStyle = '#ffe052';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px - 5, 1, 10, h - 2);
     }
   }
 

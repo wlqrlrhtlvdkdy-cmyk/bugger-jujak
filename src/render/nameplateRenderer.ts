@@ -10,7 +10,7 @@ import {
 } from 'three/tsl';
 import { clamp } from '../core/math';
 import { RaceSimulation } from '../core/simulation';
-import { AVATAR_TO_INDEX, CameraModeKey, NameplateMode, RACER_STATE } from '../types';
+import { AVATAR_TO_INDEX, CameraModeKey, NameplateMode, RACER_FLAG, RACER_STATE } from '../types';
 
 interface AtlasEntry {
   u0: number;
@@ -279,6 +279,7 @@ export class NameplateRenderer {
     let candCount = 0;
 
     for (let i = 0; i < n; i++) {
+      if ((pool.flags[i] & RACER_FLAG.ABDUCTED_BY_CEO) !== 0) continue;
       if (this.entries[i].pxW <= 0) continue;
       const i3 = i * 3;
       const avIdx = pool.avatarIdx[i];

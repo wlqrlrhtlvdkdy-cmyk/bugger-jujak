@@ -19,6 +19,13 @@ export class SoundManager {
   private honkBuffers: AudioBuffer[] = [];
   private beepLowBuffer: AudioBuffer | null = null;
   private beepGoBuffer: AudioBuffer | null = null;
+  private ceoSirenBuffer: AudioBuffer | null = null;
+  private ceoAbductBuffer: AudioBuffer | null = null;
+
+  private sirenSource: AudioBufferSourceNode | null = null;
+  private sirenGain: GainNode | null = null;
+  private sirenActive = false;
+  private pausedState = false;
 
   muted = false;
   bgmVolume = 0.22;
@@ -86,6 +93,84 @@ export class SoundManager {
     }
     this.beepLowBuffer = this.synthBuzzer(523.25, 0.17, 0.58);
     this.beepGoBuffer = this.synthBuzzer(1046.5, 0.44, 0.68);
+    this.ceoSirenBuffer = this.synthCeoSirenLoop();
+    this.ceoAbductBuffer = this.synthCeoAbduct();
+  }
+
+  /**
+   * 긴박한 "삐용삐용" 사이렌 무한 루프 버퍼 합성 (주기 0.52초)
+   */
+  private synthCeoSirenLoop(): AudioBuffer {
+    const sr = 44100;
+    const dur = 0.52;
+    const n = Math.floor(sr * dur);
+    const sig = new Float32Array(n);
+
+    // 위상이 루프 경계에서 자연스럽게 이어지도록 주파수 적분 후 정수 사이클로 정규화
+    const rawPhase = new Float64Array(n);
+    let acc = 0;
+    for (let i = 0; i < n; i++) {
+      const u = i / n; // 0..1
+      // 0..0.5: 680Hz -> 1420Hz ("삐~"), 0.5..1.0: 1420Hz -> 680Hz ("용~")
+      const tri = u < 0.5 ? u * 2.0 : (1.0 - u) * 2.0;
+      const shaped = tri * tri * (3.0 - 2.0 * tri);
+      const freq = 680.0 + 740.0 * shaped;
+      rawPhase[i] = acc;
+      acc += freq / sr;
+    }
+    const totalCycles = Math.max(1, Math.round(acc));
+    const phaseScale = (TAU * totalCycles) / acc;
+
+    for (let i = 0; i < n; i++) {
+      const u = i / n;
+      const p = rawPhase[i] * phaseScale;
+      // 삐용삐용 긴박한 사이렌 음색 (기음 + 홀/짝 배음 + 부드러운 포화)
+      const wave =
+        0.66 * Math.sin(p) +
+        0.22 * Math.sin(2 * p) +
+        0.10 * Math.sin(3 * p) +
+        0.04 * Math.sin(5 * p);
+      // 살짝 맥동하는 강약 (삐! 용! 리듬감 강조)
+      const pulse = 0.82 + 0.18 * Math.sin(TAU * u * 2.0 - Math.PI * 0.5);
+      sig[i] = Math.tanh(wave * 1.25) * pulse;
+    }
+
+    return this.toBuffer(sig, sr, 0.52);
+  }
+
+  /**
+   * 대표님 버터 납치 + 유턴 타이어 스키드 효과음
+   */
+  private synthCeoAbduct(): AudioBuffer {
+    const sr = 44100;
+    const dur = 0.58;
+    const n = Math.floor(sr * dur);
+    const sig = new Float32Array(n);
+    let phase = 0;
+    let screechPhase = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / sr;
+      // 1) 띠용-뿅 납치 팝 (0 ~ 0.24s)
+      let popPart = 0;
+      if (t < 0.26) {
+        const u = t / 0.26;
+        const freq = 340.0 * Math.pow(3.6, u) * (1.0 - 0.35 * u * u);
+        phase += (TAU * freq) / sr;
+        const env = Math.min(1, t / 0.008) * Math.exp(-t * 9.5);
+        popPart = (0.78 * Math.sin(phase) + 0.22 * Math.sin(2 * phase)) * env;
+      }
+      // 2) 유턴 타이어 스키드 끽- (0.14 ~ 0.58s)
+      let skidPart = 0;
+      if (t >= 0.14) {
+        const lt = t - 0.14;
+        const sf = 1580.0 - 420.0 * (lt / 0.44) + 95.0 * Math.sin(TAU * 28.0 * lt);
+        screechPhase += (TAU * sf) / sr;
+        const env = Math.min(1, lt / 0.03) * Math.min(1, (0.44 - lt) / 0.09);
+        skidPart = (0.42 * Math.sin(screechPhase) + 0.18 * Math.sin(1.47 * screechPhase)) * env * 0.55;
+      }
+      sig[i] = popPart + skidPart;
+    }
+    return this.toBuffer(sig, sr, 0.65);
   }
 
   private toBuffer(samples: Float32Array, sr: number, volume: number): AudioBuffer {
@@ -214,6 +299,62 @@ export class SoundManager {
     this.playBuffer(tickVal <= 0 ? this.beepGoBuffer : this.beepLowBuffer);
   }
 
+  startCeoSiren(): void {
+    if (!this.initialized || !this.ctx || !this.compressor || !this.ceoSirenBuffer) return;
+    this.stopCeoSiren();
+    try {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.ceoSirenBuffer;
+      src.loop = true;
+
+      const gain = this.ctx.createGain();
+      const now = this.ctx.currentTime;
+      const targetGain = this.pausedState ? 0 : 0.48;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(targetGain, now + 0.04);
+
+      src.connect(gain);
+      gain.connect(this.compressor);
+      src.start(now);
+
+      this.sirenSource = src;
+      this.sirenGain = gain;
+      this.sirenActive = true;
+    } catch {
+      this.sirenSource = null;
+      this.sirenGain = null;
+      this.sirenActive = false;
+    }
+  }
+
+  stopCeoSiren(): void {
+    this.sirenActive = false;
+    const src = this.sirenSource;
+    const gain = this.sirenGain;
+    this.sirenSource = null;
+    this.sirenGain = null;
+
+    if (!src || !gain || !this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), now);
+      gain.gain.linearRampToValueAtTime(0.0001, now + 0.045);
+      src.stop(now + 0.06);
+    } catch {
+      try {
+        src.stop();
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  playCeoAbduct(): void {
+    if (!this.initialized || this.muted) return;
+    this.playBuffer(this.ceoAbductBuffer);
+  }
+
   startBgm(): void {
     if (!this.bgmAudio) return;
     this.bgmAudio.currentTime = 0;
@@ -223,12 +364,20 @@ export class SoundManager {
   }
 
   stopBgm(): void {
+    this.stopCeoSiren();
     if (!this.bgmAudio) return;
     this.bgmAudio.pause();
     this.bgmAudio.currentTime = 0;
   }
 
   setPaused(paused: boolean): void {
+    this.pausedState = paused;
+    if (this.sirenActive && this.sirenGain && this.ctx) {
+      const now = this.ctx.currentTime;
+      this.sirenGain.gain.cancelScheduledValues(now);
+      this.sirenGain.gain.setValueAtTime(this.sirenGain.gain.value, now);
+      this.sirenGain.gain.linearRampToValueAtTime(paused ? 0.0001 : 0.48, now + 0.04);
+    }
     if (!this.bgmAudio) return;
     if (paused) this.bgmAudio.pause();
     else this.bgmAudio.play().catch(() => {});

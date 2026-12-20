@@ -13,7 +13,7 @@ import { createFaceAtlasTexture } from '../avatars/faceAtlas';
 import { buildAllAvatarGeometries } from '../avatars/geometries';
 import { basisToQuaternion, clamp, multiplyQuatEulerYXZ } from '../core/math';
 import { RaceSimulation } from '../core/simulation';
-import { ANIM_MODE, AVATAR_TO_INDEX, AVATAR_TYPES, AvatarType, RACER_STATE } from '../types';
+import { ANIM_MODE, AVATAR_TO_INDEX, AVATAR_TYPES, AvatarType, RACER_FLAG, RACER_STATE } from '../types';
 
 function srgbToLinear(c: number): number {
   return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
@@ -214,6 +214,11 @@ export class AvatarRenderer {
     const sphere = this.cullSphere;
 
     for (let i = 0; i < n; i++) {
+      // 대표님 각그랜저에 납치되어 실격한 참가자는 맵상에서 아바타 및 그림자 완전 삭제
+      if ((pool.flags[i] & RACER_FLAG.ABDUCTED_BY_CEO) !== 0) {
+        continue;
+      }
+
       const i3 = i * 3;
       const wx = pool.worldPos[i3];
       const wy = pool.worldPos[i3 + 1];

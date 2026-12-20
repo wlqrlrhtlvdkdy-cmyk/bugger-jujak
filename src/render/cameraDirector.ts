@@ -338,6 +338,61 @@ export class CameraDirector {
       }
     }
 
+    // 3.5) 대표님 각그랜저 추격 / 납치 유턴 액션 샷!
+    const ceoCar = sim.ceoCar;
+    if (
+      ceoCar &&
+      remaining > 36.0 &&
+      (ceoCar.phase === 'CHASING' || (ceoCar.phase === 'UTURN' || (ceoCar.phase === 'RETURNING' && ceoCar.abductElapsed < 1.35)))
+    ) {
+      track.sampleInto(ceoCar.s, this.tmpP2, this.tmpT2, this.tmpR2, this.tmpU2);
+      const carX = this.tmpP2[0] + this.tmpR2[0] * ceoCar.d;
+      const carY = this.tmpP2[1] + this.tmpR2[1] * ceoCar.d;
+      const carZ = this.tmpP2[2] + this.tmpR2[2] * ceoCar.d;
+
+      if (ceoCar.phase === 'CHASING') {
+        this.autoShotLabel = '🚘 대표님 각그랜저 추격 중!';
+        // 운전석(+X = -R2) 전방 사선에서 촬영하여 각그랜저 전면 + 창문 밖 따봉 대표님이 가장 잘 보이도록 연출!
+        const gapToLeader = Math.max(0, leaderS - ceoCar.s);
+        const blendLeader = gapToLeader < 34.0 ? (1.0 - gapToLeader / 34.0) * 0.42 : 0.0;
+        const tx = carX * (1.0 - blendLeader) + lx * blendLeader;
+        const ty = carY * (1.0 - blendLeader) + ly * blendLeader + 1.4;
+        const tz = carZ * (1.0 - blendLeader) + lz * blendLeader;
+
+        const yaw = -0.68 + this.orbitYaw; // -R2(운전석 좌측) & +T2(전방) 쪽 카메라
+        const cy = Math.cos(yaw);
+        const sy = Math.sin(yaw);
+        const cdx = this.tmpT2[0] * cy + this.tmpR2[0] * sy;
+        const cdy = this.tmpT2[1] * cy + this.tmpR2[1] * sy;
+        const cdz = this.tmpT2[2] * cy + this.tmpR2[2] * sy;
+        const d = (14.5 + blendLeader * 5.0) * this.zoomDist;
+
+        this.desiredTarget.set(tx, ty, tz);
+        this.desiredEye.set(
+          tx + cdx * d,
+          ty + cdy * d + 5.6 * this.zoomDist + this.orbitPitch * 8.0,
+          tz + cdz * d,
+        );
+        return 6.4;
+      } else {
+        this.autoShotLabel = '🧈 대표님 납치 완료 · 유턴!';
+        const d = 15.0 * this.zoomDist;
+        const yaw = -0.55 + this.orbitYaw;
+        const cy = Math.cos(yaw);
+        const sy = Math.sin(yaw);
+        const cdx = this.tmpT2[0] * cy + this.tmpR2[0] * sy;
+        const cdy = this.tmpT2[1] * cy + this.tmpR2[1] * sy;
+        const cdz = this.tmpT2[2] * cy + this.tmpR2[2] * sy;
+        this.desiredTarget.set(carX, carY + 1.3, carZ);
+        this.desiredEye.set(
+          carX + cdx * d,
+          carY + cdy * d + 6.4 * this.zoomDist + this.orbitPitch * 8.0,
+          carZ + cdz * d,
+        );
+        return 5.5;
+      }
+    }
+
     // 4) 역주행 자동차 선두권 근접 대치 액션 샷
     let nearCarIdx = -1;
     let bestGap = 999.0;

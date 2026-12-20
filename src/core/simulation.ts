@@ -1,4 +1,5 @@
 import {
+  CeoGrandeurCar,
   EliminatedRecord,
   EventLogEntry,
   OncomingCar,
@@ -8,7 +9,7 @@ import {
   RacePhase,
   WinnerRecord,
 } from '../types';
-import { clamp, lerp, SeededRandom } from './math';
+import { clamp, lerp, SeededRandom, smoothstep } from './math';
 import { ParticlePool } from './particlePool';
 import { RACER_RADIUS, RacerPool } from './racerPool';
 import { computeRequiredRunupLength, DEFAULT_TRACK_HALF_WIDTH, Track } from './track';
@@ -27,6 +28,28 @@ export interface SimulationCallbacks {
   onCarSpawn?: (car: OncomingCar) => void;
   onCountdownTick?: (tickVal: number) => void;
   onWinner?: (record: WinnerRecord) => void;
+  onCeoCarSpawn?: () => void;
+  onCeoCarAbduct?: (racerId: number, name: string) => void;
+  onRaceFinished?: () => void;
+}
+
+function getKoreanSubjectParticle(name: string): '이' | '가' {
+  const trimmed = name.trim();
+  for (let i = trimmed.length - 1; i >= 0; i--) {
+    const code = trimmed.charCodeAt(i);
+    // 한글 완성형 음절 (가 ~ 힣)
+    if (code >= 0xac00 && code <= 0xd7a3) {
+      return (code - 0xac00) % 28 !== 0 ? '이' : '가';
+    }
+    const ch = trimmed[i];
+    if (ch >= '0' && ch <= '9') {
+      return '013678'.includes(ch) ? '이' : '가';
+    }
+    if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')) {
+      return 'lmnrLMNR'.includes(ch) ? '이' : '가';
+    }
+  }
+  return '가';
 }
 
 /**
@@ -43,6 +66,12 @@ export class RaceSimulation {
   readonly rng: SeededRandom;
 
   cars: OncomingCar[] = [];
+  ceoCar: CeoGrandeurCar | null = null;
+  private ceoCarTriggered = false;
+  private readonly ceoTouched: Uint8Array;
+  ceoAbductBannerText = '';
+  ceoAbductBannerTimer = 0.0;
+
   winners: WinnerRecord[] = [];
   eliminated: EliminatedRecord[] = [];
   eventLog: EventLogEntry[] = [];
@@ -89,6 +118,7 @@ export class RaceSimulation {
 
     this.sortedActiveAsc = new Int32Array(n);
     this.standingsBuffer = new Int32Array(n);
+    this.ceoTouched = new Uint8Array(n);
 
     this.racers.initGrid(this.track, config.avatarMode, this.rng);
     for (let i = 0; i < n; i++) {
@@ -112,6 +142,7 @@ export class RaceSimulation {
 
     if (this.carWarningTimer > 0) this.carWarningTimer = Math.max(0, this.carWarningTimer - dt);
     if (this.winnerBannerTimer > 0) this.winnerBannerTimer = Math.max(0, this.winnerBannerTimer - dt);
+    if (this.ceoAbductBannerTimer > 0) this.ceoAbductBannerTimer = Math.max(0, this.ceoAbductBannerTimer - dt);
     if (this.cameraShake > 0) this.cameraShake = Math.max(0, this.cameraShake - dt * 2.5);
 
     this.particles.update(dt);
@@ -151,6 +182,7 @@ export class RaceSimulation {
         }
       }
       this.updateCarsMoveOnly(dt);
+      this.updateCeoGrandeurMoveOnly(dt);
       this.lastSimCpuMs = performance.now() - tStart;
       return;
     }
@@ -174,6 +206,9 @@ export class RaceSimulation {
 
     // 5. 역주행 자동차 vs 참가자 이진 탐색 충돌
     this.resolveCarCollisions();
+
+    // 5.5. 대표님 각그랜저 중간 도달 트리거 & 추격/납치/유턴 업데이트
+    this.updateCeoGrandeur(dt);
 
     // 6. 완주 및 종료 판정
     this.checkFinishAndEnd();
@@ -470,6 +505,9 @@ export class RaceSimulation {
 
   private updateEliminatedRacer(i: number, dt: number): void {
     const pool = this.racers;
+    if ((pool.flags[i] & RACER_FLAG.ABDUCTED_BY_CEO) !== 0) {
+      return;
+    }
     const i3 = i * 3;
     pool.worldPos[i3] += pool.worldVel[i3] * dt;
     pool.worldPos[i3 + 1] += pool.worldVel[i3 + 1] * dt;
@@ -750,11 +788,282 @@ export class RaceSimulation {
 
     if (this.winners.length >= this.config.winnerCount || remaining === 0) {
       this.phase = 'FINISHED';
+      if (this.ceoCar && this.ceoCar.phase === 'CHASING') {
+        this.beginCeoUturn(this.ceoCar);
+      }
+      this.callbacks.onRaceFinished?.();
       if (this.winners.length >= this.config.winnerCount) {
         this.addEvent(`🎊 추첨 완료! 선착순 ${this.winners.length}명 당첨 확정!`, '#96ffaf');
       } else {
         this.addEvent(`⚠️ 생존 주자 없음! 당첨자 ${this.winners.length}명으로 종료`, '#ffa078');
       }
+    }
+  }
+
+  get isCeoSearching(): boolean {
+    return this.ceoCar !== null && this.ceoCar.phase === 'CHASING';
+  }
+
+  private spawnCeoGrandeur(): void {
+    const n = Math.max(1, this.activeCount);
+    // 참가자 n명(비-1등 n-1명 + 1등 1명) 모두 닿았을 때 1등에게 도달할 확률이 정확히 20%가 되는 확률 p
+    // (1 - p)^(n - 1) = 0.20 => p = 1 - 0.20^(1 / (n - 1))
+    const elimProbPerTouch = n <= 1 ? 1.0 : 1.0 - Math.pow(0.20, 1.0 / (n - 1));
+    const speed = clamp(this.track.totalLength / 14.5 + 11.5, 38.0, 68.0);
+
+    this.ceoTouched.fill(0);
+    this.ceoCar = {
+      phase: 'CHASING',
+      s: -2.0,
+      d: 0.0,
+      speed,
+      vs: speed,
+      vd: 0.0,
+      yawOffset: 0.0,
+      uturnStartYaw: 0.0,
+      uturnTargetYaw: Math.PI,
+      uturnProgress: 0.0,
+      zigzagPhase: this.rng.uniform(0, Math.PI * 2),
+      wheelAngle: 0.0,
+      posePhase: 0.0,
+      halfLen: 2.85,
+      halfWid: 1.32,
+      elimProbPerTouch,
+      victimRacerId: null,
+      victimName: '',
+      spawnElapsed: 0.0,
+      abductElapsed: 0.0,
+    };
+
+    this.callbacks.onCeoCarSpawn?.();
+    this.addEvent('🚘 각그랜저 출격! 대표님이 버터로 납치해갈 대상을 탐색 중...', '#ffe066');
+  }
+
+  private beginCeoUturn(car: CeoGrandeurCar): void {
+    car.phase = 'UTURN';
+    car.abductElapsed = 0.0;
+    car.uturnStartYaw = car.yawOffset;
+    car.uturnTargetYaw = car.yawOffset >= 0 ? Math.PI : -Math.PI;
+    car.uturnProgress = 0.0;
+  }
+
+  private abductRacerByCeo(racerId: number): void {
+    const car = this.ceoCar;
+    if (!car) return;
+
+    const pool = this.racers;
+    const i3 = racerId * 3;
+    const wx = pool.worldPos[i3];
+    const wy = pool.worldPos[i3 + 1];
+    const wz = pool.worldPos[i3 + 2];
+
+    pool.state[racerId] = RACER_STATE.ELIMINATED;
+    pool.flags[racerId] |= RACER_FLAG.ABDUCTED_BY_CEO;
+    pool.eliminatedTime[racerId] = this.elapsed;
+    pool.recentEventTimer[racerId] = 0;
+    pool.vs[racerId] = 0;
+    pool.vd[racerId] = 0;
+    pool.vh[racerId] = 0;
+
+    const victimName = pool.names[racerId];
+    this.eliminated.push({
+      racerId,
+      name: victimName,
+      eliminatedTime: this.elapsed,
+      s: pool.s[racerId],
+      reason: 'abducted',
+    });
+
+    // 버터 색 파티클 폭발
+    this.particles.spawn(wx, wy + 1.0, wz, 1.0, 0.88, 0.28, 32, 12.0, this.rng);
+    this.particles.spawn(wx, wy + 1.2, wz, 1.0, 0.98, 0.72, 16, 8.5, this.rng);
+    this.cameraShake = Math.min(0.70, Math.max(this.cameraShake, 0.52));
+
+    const particle = getKoreanSubjectParticle(victimName);
+    const msg = `${victimName}${particle} 납치되어 버터가 되었습니다!`;
+    this.ceoAbductBannerText = msg;
+    this.ceoAbductBannerTimer = 5.0;
+    this.addEvent(`🧈 ${msg}`, '#ffe45e');
+
+    car.victimRacerId = racerId;
+    car.victimName = victimName;
+    this.beginCeoUturn(car);
+    this.callbacks.onCeoCarAbduct?.(racerId, victimName);
+  }
+
+  private updateCeoGrandeurMoveOnly(dt: number): void {
+    const car = this.ceoCar;
+    if (!car || car.phase === 'IDLE' || car.phase === 'DONE') return;
+
+    car.posePhase += dt * 7.5;
+
+    if (car.phase === 'UTURN') {
+      car.abductElapsed += dt;
+      car.uturnProgress = Math.min(1.0, car.uturnProgress + dt / 0.65);
+      const t = smoothstep(car.uturnProgress);
+      car.yawOffset = lerp(car.uturnStartYaw, car.uturnTargetYaw, t);
+      // 유턴 감속 + 짧은 호 궤적
+      const turnDir = car.uturnTargetYaw >= 0 ? -1.0 : 1.0;
+      const maxD = this.track.halfWidth - 1.5;
+      car.d = clamp(car.d + turnDir * Math.sin(t * Math.PI) * 5.2 * dt, -maxD, maxD);
+      car.s += Math.cos(car.yawOffset) * 10.0 * dt;
+      car.wheelAngle += 18.0 * dt * 110.0;
+
+      if (this.rng.next() < 0.65) {
+        this.track.trackToWorldInto(car.s, car.d, 0.25, this.tmpP, 0);
+        this.particles.spawn(this.tmpP[0], this.tmpP[1], this.tmpP[2], 0.88, 0.88, 0.90, 2, 4.0, this.rng);
+      }
+
+      if (car.uturnProgress >= 1.0) {
+        car.phase = 'RETURNING';
+        car.yawOffset = Math.PI;
+      }
+      return;
+    }
+
+    if (car.phase === 'RETURNING') {
+      car.abductElapsed += dt;
+      const retSpeed = car.speed * 1.12;
+      car.vs = -retSpeed;
+      const targetD = 0.0;
+      car.vd = clamp((targetD - car.d) * 3.0, -8.0, 8.0);
+      car.s += car.vs * dt;
+      car.d += car.vd * dt;
+      const desiredYaw = Math.PI + Math.atan2(car.vd, retSpeed);
+      car.yawOffset = lerp(car.yawOffset, desiredYaw, Math.min(1.0, dt * 8.0));
+      car.wheelAngle += Math.hypot(car.vs, car.vd) * dt * 110.0;
+
+      const despawnS = -this.track.runupLength - 18.0;
+      if (car.s <= despawnS) {
+        car.phase = 'DONE';
+      }
+    }
+  }
+
+  private updateCeoGrandeur(dt: number): void {
+    // 1. 누군가 처음으로 트랙 중간(50%) 도달 시 각그랜저 출발!
+    if (!this.ceoCarTriggered && this.activeCount > 0) {
+      const leaderId = this.sortedActiveAsc[this.activeCount - 1];
+      if (this.racers.s[leaderId] >= this.track.totalLength * 0.5) {
+        this.ceoCarTriggered = true;
+        this.spawnCeoGrandeur();
+      }
+    }
+
+    const car = this.ceoCar;
+    if (!car || car.phase === 'IDLE' || car.phase === 'DONE') return;
+
+    if (car.phase !== 'CHASING') {
+      this.updateCeoGrandeurMoveOnly(dt);
+      return;
+    }
+
+    // ---- CHASING ----
+    car.spawnElapsed += dt;
+    car.posePhase += dt * 9.5;
+
+    const ac = this.activeCount;
+    if (ac === 0) {
+      this.beginCeoUturn(car);
+      return;
+    }
+
+    const pool = this.racers;
+    const leaderId = this.sortedActiveAsc[ac - 1];
+    const leaderS = pool.s[leaderId];
+    const leaderD = pool.d[leaderId];
+    const prevS = car.s;
+    const prevD = car.d;
+
+    const distS = leaderS - car.s;
+    let curSpeed = car.speed;
+    if (leaderS > this.track.totalLength * 0.78 && distS > 8.0) {
+      curSpeed = car.speed * 1.45;
+    }
+    const maxStepS = Math.max(0.0, leaderS - car.s + 0.5);
+    const stepS = Math.min(curSpeed * dt, maxStepS);
+    car.vs = dt > 1e-5 ? stepS / dt : curSpeed;
+    car.s += stepS;
+
+    // 실시간 1등을 향해 지그재그로 와리가리!
+    car.zigzagPhase += dt * 7.2;
+    const maxD = this.track.halfWidth - 1.45;
+    const homeWindow = 28.0;
+    const tHome = clamp((leaderS - car.s) / homeWindow, 0.0, 1.0);
+    const amp = maxD * 0.92 * tHome;
+    const centerD = lerp(leaderD, leaderD * 0.25, tHome);
+    const targetD = clamp(centerD + Math.sin(car.zigzagPhase) * amp, -maxD, maxD);
+
+    car.vd = clamp((targetD - car.d) * 14.0, -34.0, 34.0);
+    car.d = clamp(car.d + car.vd * dt, -maxD, maxD);
+
+    const desiredYaw = Math.atan2(-car.vd, Math.max(car.vs, 10.0));
+    car.yawOffset = lerp(car.yawOffset, desiredYaw, Math.min(1.0, dt * 12.0));
+    car.wheelAngle += Math.hypot(car.vs, car.vd) * dt * 110.0;
+
+    // 지그재그 드리프트 연기 효과
+    if (Math.abs(car.vd) > 16.0 && this.rng.next() < 0.35) {
+      this.track.trackToWorldInto(car.s - 1.8, car.d, 0.22, this.tmpP, 0);
+      this.particles.spawn(this.tmpP[0], this.tmpP[1], this.tmpP[2], 0.92, 0.90, 0.85, 1, 3.2, this.rng);
+    }
+
+    // ---- 충돌 및 확률 분포 실격 판정 ----
+    const rangeS = car.halfLen + RACER_RADIUS + 0.35;
+    const rangeD = car.halfWid + RACER_RADIUS + 0.35;
+    const minS = Math.min(prevS, car.s) - rangeS;
+    const maxS = Math.max(prevS, car.s) + rangeS;
+    const minD = Math.min(prevD, car.d) - rangeD;
+    const maxDCheck = Math.max(prevD, car.d) + rangeD;
+
+    const arr = this.sortedActiveAsc;
+    const sArr = pool.s;
+    const state = pool.state;
+
+    // Binary search lower bound for minS
+    let lo = 0;
+    let hi = ac;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (sArr[arr[mid]] < minS) lo = mid + 1;
+      else hi = mid;
+    }
+
+    // 1) 1등 외의 참가자 충돌 검사 (뒤->앞 순으로 1회씩 확률 추첨)
+    for (let k = lo; k < ac; k++) {
+      const id = arr[k];
+      const rs = sArr[id];
+      if (rs > maxS) break;
+      if (id === leaderId) continue;
+      if (this.ceoTouched[id] !== 0) continue;
+
+      const st = state[id];
+      if (st !== RACER_STATE.RUNNING && st !== RACER_STATE.RECOVERING && st !== RACER_STATE.FLYING) continue;
+
+      const rd = pool.d[id];
+      if (rd >= minD && rd <= maxDCheck) {
+        this.ceoTouched[id] = 1;
+        if (this.rng.next() < car.elimProbPerTouch) {
+          this.abductRacerByCeo(id);
+          return;
+        } else {
+          // 아슬아슬 통과 (실격 면제) 스파크 연출
+          pool.recentEventTimer[id] = 1.6;
+          this.track.trackToWorldInto(rs, rd, pool.h[id] + 1.0, this.tmpP, 0);
+          this.particles.spawn(this.tmpP[0], this.tmpP[1], this.tmpP[2], 1.0, 0.96, 0.65, 6, 6.0, this.rng);
+        }
+      }
+    }
+
+    // 2) 1등 도달 검사: 1등에게 도달할 때까지 아무도 실격하지 않았다면 1등은 반드시 실격!
+    const reachedLeaderByBox =
+      car.s + rangeS >= leaderS &&
+      leaderD >= minD - 0.5 &&
+      leaderD <= maxDCheck + 0.5;
+    const reachedLeaderByS = car.s >= leaderS - 0.4;
+
+    if (reachedLeaderByBox || reachedLeaderByS) {
+      car.d = lerp(car.d, leaderD, 0.5);
+      this.abductRacerByCeo(leaderId);
     }
   }
 

@@ -65,7 +65,7 @@ export class FinishModal {
       <div class="finish-card">
         <div class="finish-title">🎊 스피키 달리기 추첨 결과 🎊</div>
         <div class="finish-sub">
-          참가 ${sim.racers.count}명 · 선착순 ${config.winnerCount}명 추첨 · 당첨 ${winCnt}명 · 트랙 이탈 실격 ${elimCnt}명
+          참가 ${sim.racers.count}명 · 선착순 ${config.winnerCount}명 추첨 · 당첨 ${winCnt}명 · 실격 ${elimCnt}명
         </div>
         <div class="winner-scroll">${winnersHtml}</div>
         ${elimHtml}

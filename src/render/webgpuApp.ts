@@ -4,6 +4,7 @@ import { QualityPreset, RaceConfig } from '../types';
 import { AvatarRenderer } from './avatarRenderer';
 import { CameraDirector } from './cameraDirector';
 import { CarRenderer } from './carRenderer';
+import { CeoCarRenderer } from './ceoCarRenderer';
 import { NameplateRenderer } from './nameplateRenderer';
 import { ParticleRenderer } from './particleRenderer';
 import { TrackRenderer } from './trackRenderer';
@@ -36,6 +37,7 @@ export class RaceWebGPUApp {
 
   readonly avatarRenderer: AvatarRenderer;
   readonly carRenderer: CarRenderer;
+  readonly ceoCarRenderer: CeoCarRenderer;
   readonly particleRenderer: ParticleRenderer;
   readonly nameplateRenderer: NameplateRenderer;
   private trackRenderer: TrackRenderer | null = null;
@@ -99,11 +101,13 @@ export class RaceWebGPUApp {
 
     this.avatarRenderer = new AvatarRenderer();
     this.carRenderer = new CarRenderer(16);
+    this.ceoCarRenderer = new CeoCarRenderer();
     this.particleRenderer = new ParticleRenderer(2048);
     this.nameplateRenderer = new NameplateRenderer();
 
     this.scene.add(this.avatarRenderer.group);
     this.scene.add(this.carRenderer.group);
+    this.scene.add(this.ceoCarRenderer.group);
     this.scene.add(this.particleRenderer.mesh);
     this.scene.add(this.nameplateRenderer.mesh);
   }
@@ -181,6 +185,7 @@ export class RaceWebGPUApp {
     this.cameraDirector.update(sim, 0.016, this.camera);
     this.avatarRenderer.updateFromSimulation(sim, this.camera);
     this.carRenderer.setWarmupDummy(true);
+    this.ceoCarRenderer.setWarmupDummy(true);
     this.particleRenderer.setWarmupDummy(true);
     this.nameplateRenderer.update(
       sim,
@@ -194,6 +199,7 @@ export class RaceWebGPUApp {
 
     // 워밍업 더미 원복
     this.carRenderer.setWarmupDummy(false);
+    this.ceoCarRenderer.setWarmupDummy(false);
     this.particleRenderer.setWarmupDummy(false);
   }
 
@@ -206,6 +212,7 @@ export class RaceWebGPUApp {
     this.cameraDirector.update(sim, camDt, this.camera);
     this.avatarRenderer.updateFromSimulation(sim, this.camera);
     this.carRenderer.updateFromSimulation(sim);
+    this.ceoCarRenderer.updateFromSimulation(sim);
     this.particleRenderer.update(sim.particles);
     this.nameplateRenderer.update(
       sim,
@@ -239,6 +246,7 @@ export class RaceWebGPUApp {
     if (this.trackRenderer) this.trackRenderer.dispose();
     this.avatarRenderer.dispose();
     this.carRenderer.dispose();
+    this.ceoCarRenderer.dispose();
     this.particleRenderer.dispose();
     this.nameplateRenderer.dispose();
     this.renderer.dispose();

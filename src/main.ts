@@ -185,11 +185,18 @@ class RaceRaffleController {
 
       const nextConfig: RaceConfig = { ...cfg };
       await this.sound.unlockAndInit();
+      this.sound.stopCeoSiren();
 
       const nextSim = new RaceSimulation(nextConfig, {
         onCarHit: () => this.sound.playPpyong(),
         onCarSpawn: () => this.sound.playHonk(),
         onCountdownTick: (tick) => this.sound.playCountdown(tick),
+        onCeoCarSpawn: () => this.sound.startCeoSiren(),
+        onCeoCarAbduct: () => {
+          this.sound.stopCeoSiren();
+          this.sound.playCeoAbduct();
+        },
+        onRaceFinished: () => this.sound.stopCeoSiren(),
       });
 
       await this.app.loadRace(nextSim, nextConfig);
@@ -200,6 +207,7 @@ class RaceRaffleController {
       this.finishModal.hide();
       this.inSetup = false;
       this.paused = false;
+      this.sound.setPaused(false);
       this.speedScale = 1;
       this.simAccumulator = 0;
       this.hudAccumulator = 0;

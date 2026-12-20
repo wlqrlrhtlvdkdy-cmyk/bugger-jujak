@@ -577,6 +577,16 @@ export class RaceRecorder {
         ctx.fillRect(cx - 4, py + 2, 8, ph - 4);
       }
     }
+
+    if (sim.ceoCar && sim.ceoCar.phase !== 'IDLE' && sim.ceoCar.phase !== 'DONE') {
+      const frac = clamp(sim.ceoCar.s / totalLen, 0, 1);
+      const cx = px + 4 + frac * (pw - 10);
+      ctx.fillStyle = '#141418';
+      ctx.fillRect(cx - 5, py + 1, 10, ph - 2);
+      ctx.strokeStyle = '#ffe052';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(cx - 5, py + 1, 10, ph - 2);
+    }
   }
 
   private drawHudLeaderboard(
@@ -660,6 +670,28 @@ export class RaceRecorder {
     cam: CameraDirector,
   ): void {
     let stackY = 16;
+
+    if (sim.isCeoSearching) {
+      stackY = this.drawBanner(
+        ctx,
+        '대표님이 버터로 납치해갈 대상을 탐색 중...',
+        stackY,
+        'rgba(145, 20, 30, 0.94)',
+        '#ffe05a',
+        '#ffe875',
+      );
+    }
+
+    if (sim.ceoAbductBannerTimer > 0 && sim.ceoAbductBannerText) {
+      stackY = this.drawBanner(
+        ctx,
+        sim.ceoAbductBannerText,
+        stackY,
+        'rgba(54, 38, 8, 0.95)',
+        '#ffe45e',
+        '#fff6b0',
+      );
+    }
 
     if (sim.carWarningTimer > 0) {
       stackY = this.drawBanner(

@@ -290,6 +290,31 @@ html, body {
   animation: pulseWarn 0.28s infinite alternate;
 }
 
+.hud-banner.ceo-search {
+  background: rgba(22, 16, 30, 0.94);
+  border: 2.5px solid #ff4242;
+  color: #ffe875;
+  animation: pulseCeoSearch 0.26s infinite alternate;
+}
+
+@keyframes pulseCeoSearch {
+  from {
+    background: rgba(150, 18, 28, 0.94);
+    border-color: #ffe05a;
+  }
+  to {
+    background: rgba(20, 18, 32, 0.95);
+    border-color: #ff4242;
+  }
+}
+
+.hud-banner.ceo-abduct {
+  background: rgba(54, 38, 8, 0.95);
+  border: 2.5px solid #ffe45e;
+  color: #fff6b0;
+  box-shadow: 0 8px 26px rgba(255, 210, 60, 0.35);
+}
+
 @keyframes pulseWarn {
   from { background: rgba(220, 40, 40, 0.92); }
   to { background: rgba(245, 130, 25, 0.94); }
