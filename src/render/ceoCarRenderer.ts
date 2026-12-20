@@ -46,37 +46,17 @@ function createCeoFaceTexture(): THREE.CanvasTexture {
   drawBlush(192, 162);
   drawBlush(320, 162);
 
-  // 눈 위 검정 직사각형 검열바 / 선글라스 (대표님 시그니처!)
-  ctx.fillStyle = '#0d0d10';
-  ctx.fillRect(140, 100, 232, 42);
-  // 검열바 위 미세 광택 사선 하이라이트
-  ctx.save();
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-  ctx.beginPath();
-  ctx.moveTo(168, 100);
-  ctx.lineTo(196, 100);
-  ctx.lineTo(174, 142);
-  ctx.lineTo(146, 142);
-  ctx.closePath();
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(298, 100);
-  ctx.lineTo(316, 100);
-  ctx.lineTo(294, 142);
-  ctx.lineTo(276, 142);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
+  // 눈 위에는 별도의 3D 일자 검은색 직사각형 안경 메시가 배치되므로 텍스처에는 얼굴/홍조/입만 깨끗하게 그림
 
-  // 검열바 아래 살짝 보이는 웃는 눈꼬리 아치 (원본 일러스트의 ^ ^ 느낌)
+  // 안경 아래 살짝 보이는 웃는 눈꼬리 아치 (원본 일러스트의 ^ ^ 느낌)
   ctx.strokeStyle = '#331c18';
   ctx.lineWidth = 4;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.arc(204, 147, 13, Math.PI * 1.15, Math.PI * 1.85);
+  ctx.arc(204, 148, 13, Math.PI * 1.15, Math.PI * 1.85);
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(308, 147, 13, Math.PI * 1.15, Math.PI * 1.85);
+  ctx.arc(308, 148, 13, Math.PI * 1.15, Math.PI * 1.85);
   ctx.stroke();
 
   // 활짝 웃는 귀여운 입 (D자형 분홍 입 + 갈색 윤곽선)
@@ -388,6 +368,21 @@ function buildCeoHairAndTorsoGeometry(): THREE.BufferGeometry {
     b.rotateDeg(rz, 0, 0, 1);
     b.scale(sx, sy, sz);
     b.addSphere(1.0, 8, 6);
+    b.pop();
+  }
+
+  // ---- 1.5. 일자 검은색 직사각형 안경 (대표님 시그니처!) ----
+  b.setColor(0.025, 0.025, 0.03);
+  // 전면 일자 직사각형 본체 (얼굴 정면 눈 위치에 곧게 가로지르는 직사각형 바)
+  b.push();
+  b.translate(0, 0.71, 0.58);
+  b.addBox(1.34, 0.23, 0.08);
+  b.pop();
+  // 좌/우 안경다리 (측면에서 봐도 일자 안경 형태가 또렷하게)
+  for (const sx of [-0.64, 0.64]) {
+    b.push();
+    b.translate(sx, 0.71, 0.28);
+    b.addBox(0.06, 0.07, 0.60);
     b.pop();
   }
 
