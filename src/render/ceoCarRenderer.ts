@@ -20,15 +20,15 @@ function createCeoFaceTexture(): THREE.CanvasTexture {
   ctx.fillStyle = '#ffead6';
   ctx.fillRect(0, 0, w, h);
 
-  // 살짝 정수리/머리 경계 그림자
+  // 살짝 정수리 경계만 어둡게 (이마 피부가 안경 위로 깨끗하게 보이도록 높게 유지)
   ctx.fillStyle = '#18161c';
-  ctx.fillRect(0, 0, w, 62);
+  ctx.fillRect(0, 0, w, 38);
 
-  // 발그레 큰 타원 볼터치 (좌/우)
+  // 발그레 큰 타원 볼터치 (좌/우 — 일자 안경 바로 아래 배치)
   const drawBlush = (cx: number, cy: number) => {
     ctx.save();
     ctx.beginPath();
-    ctx.ellipse(cx, cy, 34, 19, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy, 34, 18, 0, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(255, 148, 152, 0.72)';
     ctx.fill();
     // 사선 홍조 줄 3개 (원본 일러스트 고증)
@@ -37,14 +37,14 @@ function createCeoFaceTexture(): THREE.CanvasTexture {
     ctx.lineCap = 'round';
     for (const dx of [-13, 0, 13]) {
       ctx.beginPath();
-      ctx.moveTo(cx + dx + 5, cy - 9);
-      ctx.lineTo(cx + dx - 5, cy + 9);
+      ctx.moveTo(cx + dx + 5, cy - 8);
+      ctx.lineTo(cx + dx - 5, cy + 8);
       ctx.stroke();
     }
     ctx.restore();
   };
-  drawBlush(192, 162);
-  drawBlush(320, 162);
+  drawBlush(192, 174);
+  drawBlush(320, 174);
 
   // 눈 위에는 별도의 3D 일자 검은색 직사각형 안경 메시가 배치되므로 텍스처에는 얼굴/홍조/입만 깨끗하게 그림
 
@@ -53,19 +53,19 @@ function createCeoFaceTexture(): THREE.CanvasTexture {
   ctx.lineWidth = 4;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.arc(204, 148, 13, Math.PI * 1.15, Math.PI * 1.85);
+  ctx.arc(204, 157, 13, Math.PI * 1.15, Math.PI * 1.85);
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(308, 148, 13, Math.PI * 1.15, Math.PI * 1.85);
+  ctx.arc(308, 157, 13, Math.PI * 1.15, Math.PI * 1.85);
   ctx.stroke();
 
   // 활짝 웃는 귀여운 입 (D자형 분홍 입 + 갈색 윤곽선)
   ctx.save();
   ctx.beginPath();
-  ctx.moveTo(234, 162);
-  ctx.quadraticCurveTo(256, 158, 278, 162);
-  ctx.quadraticCurveTo(276, 192, 256, 192);
-  ctx.quadraticCurveTo(236, 192, 234, 162);
+  ctx.moveTo(234, 172);
+  ctx.quadraticCurveTo(256, 168, 278, 172);
+  ctx.quadraticCurveTo(276, 202, 256, 202);
+  ctx.quadraticCurveTo(236, 202, 234, 172);
   ctx.closePath();
   ctx.fillStyle = '#f28b92';
   ctx.fill();
@@ -75,7 +75,7 @@ function createCeoFaceTexture(): THREE.CanvasTexture {
 
   // 입꼬리 보조개 괄호
   ctx.beginPath();
-  ctx.arc(282, 170, 8, -0.65, 0.75);
+  ctx.arc(282, 180, 8, -0.65, 0.75);
   ctx.strokeStyle = '#3d211d';
   ctx.lineWidth = 3.2;
   ctx.stroke();
@@ -343,24 +343,25 @@ function buildCeoHairAndTorsoGeometry(): THREE.BufferGeometry {
   const STRIPE_B: [number, number, number] = [0.14, 0.13, 0.16];
   const SKIN: [number, number, number] = [1.0, 0.92, 0.84];
 
-  // ---- 1. 검정 덥수룩한 숏컷 머리 (머리 중심 y = 0.68) ----
+  // ---- 1. 검정 덥수룩한 숏컷 머리 (머리 중심 y = 0.68, 안경과 이마 피부 간격 확보!) ----
   b.setColor(...HAIR);
-  // 머리 상단/후두부 메인 볼륨
-  b.push(); b.translate(0, 0.84, -0.08); b.scale(0.69, 0.52, 0.60); b.addSphere(1.0, 10, 8); b.pop();
-  // 뒤통수 풍성한 숏컷 볼륨
-  b.push(); b.translate(0, 0.64, -0.32); b.scale(0.66, 0.48, 0.42); b.addSphere(1.0, 10, 7); b.pop();
+  // 머리 상단/후두부 메인 볼륨 (이마 위쪽으로 올려 안경과 겹치지 않게 배치)
+  b.push(); b.translate(0, 0.96, -0.15); b.scale(0.68, 0.44, 0.56); b.addSphere(1.0, 10, 8); b.pop();
+  // 뒤통수 풍성한 숏컷 볼륨 (뒤쪽으로만 덮음)
+  b.push(); b.translate(0, 0.66, -0.35); b.scale(0.65, 0.48, 0.36); b.addSphere(1.0, 10, 7); b.pop();
 
-  // 앞머리 잔머리/뭉치 (검열바 선글라스 위로 삐죽 내려오는 덥수룩한 앞머리!)
+  // 앞머리 잔머리/뭉치 (이마 피부가 보이도록 안경 상단 y=0.735보다 확실히 위쪽에 배치!)
   const bangs: Array<[number, number, number, number, number, number, number]> = [
-    [-0.44, 0.84, 0.36, 0.24, 0.20, 0.20, 22],
-    [-0.16, 0.90, 0.44, 0.26, 0.20, 0.20, 10],
-    [0.14, 0.90, 0.45, 0.26, 0.22, 0.20, -12],
-    [0.42, 0.84, 0.36, 0.24, 0.20, 0.20, -24],
-    // 양옆 삐죽 튀어나온 옆머리 (원본 캐릭터 실루엣!)
-    [-0.64, 0.72, 0.02, 0.20, 0.22, 0.24, 34],
-    [0.64, 0.72, 0.02, 0.20, 0.22, 0.24, -34],
-    [-0.58, 0.94, -0.02, 0.18, 0.16, 0.18, 28],
-    [0.58, 0.94, -0.02, 0.18, 0.16, 0.18, -28],
+    [-0.44, 0.96, 0.28, 0.22, 0.15, 0.18, 22],
+    [-0.22, 1.03, 0.36, 0.22, 0.14, 0.16, 12],
+    [0.0, 1.07, 0.38, 0.15, 0.11, 0.14, 0],
+    [0.22, 1.03, 0.36, 0.22, 0.14, 0.16, -12],
+    [0.44, 0.96, 0.28, 0.22, 0.15, 0.18, -22],
+    // 양옆 삐죽 튀어나온 옆머리 (안경 앞면과 떨어지도록 뒤쪽 z=-0.06 배치)
+    [-0.64, 0.84, -0.06, 0.19, 0.20, 0.22, 34],
+    [0.64, 0.84, -0.06, 0.19, 0.20, 0.22, -34],
+    [-0.58, 1.03, -0.08, 0.17, 0.15, 0.17, 28],
+    [0.58, 1.03, -0.08, 0.17, 0.15, 0.17, -28],
   ];
   for (const [x, y, z, sx, sy, sz, rz] of bangs) {
     b.push();
@@ -371,18 +372,18 @@ function buildCeoHairAndTorsoGeometry(): THREE.BufferGeometry {
     b.pop();
   }
 
-  // ---- 1.5. 일자 검은색 직사각형 안경 (대표님 시그니처!) ----
-  b.setColor(0.025, 0.025, 0.03);
-  // 전면 일자 직사각형 본체 (얼굴 정면 눈 위치에 곧게 가로지르는 직사각형 바)
+  // ---- 1.5. 일자 검은색 직사각형 안경 (이마/앞머리와 완전히 분리된 깔끔한 일자 바!) ----
+  b.setColor(0.02, 0.02, 0.025);
+  // 전면 일자 직사각형 본체 (y=0.545~0.735, 앞머리 하단 y>=0.88과 이마 피부로 뚜렷이 분리)
   b.push();
-  b.translate(0, 0.71, 0.58);
-  b.addBox(1.34, 0.23, 0.08);
+  b.translate(0, 0.64, 0.59);
+  b.addBox(1.30, 0.19, 0.07);
   b.pop();
-  // 좌/우 안경다리 (측면에서 봐도 일자 안경 형태가 또렷하게)
-  for (const sx of [-0.64, 0.64]) {
+  // 좌/우 안경다리
+  for (const sx of [-0.62, 0.62]) {
     b.push();
-    b.translate(sx, 0.71, 0.28);
-    b.addBox(0.06, 0.07, 0.60);
+    b.translate(sx, 0.64, 0.29);
+    b.addBox(0.05, 0.055, 0.58);
     b.pop();
   }
 
