@@ -5,7 +5,9 @@ import { DEG2RAD } from '../core/math';
 import { RaceSimulation } from '../core/simulation';
 
 /**
- * 대표님 얼굴 텍스처 (참조 이미지 기반: 검정 직사각형 검열바 선글라스 + 발그레 볼터치 + 사선 홍조 + 활짝 웃는 입)
+ * 대표님 얼굴 텍스처 (제공된 2D 캐릭터 일러스트 기반:
+ *  - 정수리·뒷머리·옆머리 검정 베이스 + 이마 위 2D 앞머리 가르마 라인
+ *  - 안경 아래 살짝 웃는 눈꼬리 아치 + 분홍 타원 볼터치 + 사선 홍조 + 활짝 웃는 입)
  * addSquishyHead UV: u=0.5 정면(+Z), v=0 정수리, v=1 턱 (flipY=false)
  */
 function createCeoFaceTexture(): THREE.CanvasTexture {
@@ -16,67 +18,98 @@ function createCeoFaceTexture(): THREE.CanvasTexture {
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
 
+  const HAIR_COL = '#1d1b22';
+  const OUTLINE_COL = '#361f1c';
+
   // 따뜻한 살구빛 피부
   ctx.fillStyle = '#ffead6';
   ctx.fillRect(0, 0, w, h);
 
-  // 살짝 정수리 경계만 어둡게 (이마 피부가 안경 위로 깨끗하게 보이도록 높게 유지)
-  ctx.fillStyle = '#18161c';
-  ctx.fillRect(0, 0, w, 38);
+  // 기존 치비 아바타(버터/코미) 방식과 동일하게 정수리·뒷머리·양옆을 머리카락 색으로 밀착 채색 (뜨는 틈 0!)
+  ctx.fillStyle = HAIR_COL;
+  ctx.fillRect(0, 0, w, 86);
+  ctx.fillRect(0, 86, 158, h - 86);
+  ctx.fillRect(354, 86, w - 354, h - 86);
+
+  // 2D 캐릭터 고증: 이마 위 자연스럽게 내려오는 앞머리 + 중앙-좌측 귀여운 V자 가르마 이마 노출
+  ctx.fillStyle = HAIR_COL;
+  ctx.beginPath();
+  ctx.moveTo(156, 82);
+  ctx.lineTo(156, 114);
+  ctx.quadraticCurveTo(188, 114, 214, 102);
+  // 중앙 좌측 귀여운 역삼각(V) 가르마
+  ctx.lineTo(234, 82);
+  ctx.lineTo(252, 106);
+  ctx.quadraticCurveTo(278, 116, 304, 104);
+  ctx.quadraticCurveTo(332, 116, 356, 114);
+  ctx.lineTo(356, 82);
+  ctx.closePath();
+  ctx.fill();
+
+  // 앞머리 하단 얇은 윤곽선 (2D 일러스트 느낌 강조)
+  ctx.strokeStyle = '#0e0d12';
+  ctx.lineWidth = 3;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(158, 114);
+  ctx.quadraticCurveTo(188, 114, 214, 102);
+  ctx.lineTo(234, 84);
+  ctx.lineTo(252, 106);
+  ctx.quadraticCurveTo(278, 116, 304, 104);
+  ctx.quadraticCurveTo(332, 116, 354, 114);
+  ctx.stroke();
 
   // 발그레 큰 타원 볼터치 (좌/우 — 일자 안경 바로 아래 배치)
   const drawBlush = (cx: number, cy: number) => {
     ctx.save();
     ctx.beginPath();
-    ctx.ellipse(cx, cy, 34, 18, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 148, 152, 0.72)';
+    ctx.ellipse(cx, cy, 34, 17, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 152, 156, 0.78)';
     ctx.fill();
-    // 사선 홍조 줄 3개 (원본 일러스트 고증)
-    ctx.strokeStyle = 'rgba(235, 98, 108, 0.75)';
-    ctx.lineWidth = 3.2;
+    // 사선 홍조 줄 4개 (원본 2D 캐릭터 고증)
+    ctx.strokeStyle = 'rgba(232, 104, 114, 0.72)';
+    ctx.lineWidth = 2.8;
     ctx.lineCap = 'round';
-    for (const dx of [-13, 0, 13]) {
+    for (const dx of [-16, -5, 6, 17]) {
       ctx.beginPath();
-      ctx.moveTo(cx + dx + 5, cy - 8);
-      ctx.lineTo(cx + dx - 5, cy + 8);
+      ctx.moveTo(cx + dx + 4, cy - 8);
+      ctx.lineTo(cx + dx - 4, cy + 8);
       ctx.stroke();
     }
     ctx.restore();
   };
-  drawBlush(192, 174);
-  drawBlush(320, 174);
+  drawBlush(192, 166);
+  drawBlush(320, 166);
 
-  // 눈 위에는 별도의 3D 일자 검은색 직사각형 안경 메시가 배치되므로 텍스처에는 얼굴/홍조/입만 깨끗하게 그림
-
-  // 안경 아래 살짝 보이는 웃는 눈꼬리 아치 (원본 일러스트의 ^ ^ 느낌)
-  ctx.strokeStyle = '#331c18';
-  ctx.lineWidth = 4;
+  // 안경 바로 아래 살짝 보이는 웃는 눈꼬리 아치 (^ ^ 느낌)
+  ctx.strokeStyle = OUTLINE_COL;
+  ctx.lineWidth = 3.8;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.arc(204, 157, 13, Math.PI * 1.15, Math.PI * 1.85);
+  ctx.arc(204, 150, 12, Math.PI * 1.15, Math.PI * 1.85);
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(308, 157, 13, Math.PI * 1.15, Math.PI * 1.85);
+  ctx.arc(308, 150, 12, Math.PI * 1.15, Math.PI * 1.85);
   ctx.stroke();
 
-  // 활짝 웃는 귀여운 입 (D자형 분홍 입 + 갈색 윤곽선)
+  // 활짝 웃는 귀여운 입 (2D 캐릭터의 D자 분홍 입 + 오른쪽 보조개 괄호)
   ctx.save();
   ctx.beginPath();
-  ctx.moveTo(234, 172);
-  ctx.quadraticCurveTo(256, 168, 278, 172);
-  ctx.quadraticCurveTo(276, 202, 256, 202);
-  ctx.quadraticCurveTo(236, 202, 234, 172);
+  ctx.moveTo(237, 163);
+  ctx.quadraticCurveTo(256, 160, 275, 163);
+  ctx.quadraticCurveTo(273, 190, 256, 190);
+  ctx.quadraticCurveTo(239, 190, 237, 163);
   ctx.closePath();
-  ctx.fillStyle = '#f28b92';
+  ctx.fillStyle = '#f28c92';
   ctx.fill();
-  ctx.lineWidth = 4.2;
-  ctx.strokeStyle = '#3d211d';
+  ctx.lineWidth = 4.0;
+  ctx.strokeStyle = OUTLINE_COL;
   ctx.stroke();
 
-  // 입꼬리 보조개 괄호
+  // 오른쪽 입꼬리 보조개
   ctx.beginPath();
-  ctx.arc(282, 180, 8, -0.65, 0.75);
-  ctx.strokeStyle = '#3d211d';
+  ctx.arc(279, 171, 7.5, -0.7, 0.75);
+  ctx.strokeStyle = OUTLINE_COL;
   ctx.lineWidth = 3.2;
   ctx.stroke();
   ctx.restore();
@@ -338,32 +371,51 @@ function buildCeoHeadGeometry(): THREE.BufferGeometry {
  */
 function buildCeoHairAndTorsoGeometry(): THREE.BufferGeometry {
   const b = new RigMeshBuilder();
-  const HAIR: [number, number, number] = [0.10, 0.095, 0.12];
+  const HAIR: [number, number, number] = [0.115, 0.105, 0.135];
   const STRIPE_W: [number, number, number] = [0.96, 0.96, 0.98];
   const STRIPE_B: [number, number, number] = [0.14, 0.13, 0.16];
   const SKIN: [number, number, number] = [1.0, 0.92, 0.84];
 
-  // ---- 1. 검정 덥수룩한 숏컷 머리 (머리 중심 y = 0.68, 안경과 이마 피부 간격 확보!) ----
+  // ---- 1. 2D 캐릭터 기반 둥글고 밀착된 검정 숏컷 머리카락 (머리 중심 y=0.68, 이마에서 뜨지 않게 정확히 밀착!) ----
   b.setColor(...HAIR);
-  // 머리 상단/후두부 메인 볼륨 (이마 위쪽으로 올려 안경과 겹치지 않게 배치)
-  b.push(); b.translate(0, 0.96, -0.15); b.scale(0.68, 0.44, 0.56); b.addSphere(1.0, 10, 8); b.pop();
-  // 뒤통수 풍성한 숏컷 볼륨 (뒤쪽으로만 덮음)
-  b.push(); b.translate(0, 0.66, -0.35); b.scale(0.65, 0.48, 0.36); b.addSphere(1.0, 10, 7); b.pop();
+  // 머리 뒤·정수리에 꼭 밀착되는 둥근 기본 헤어 쉘 (이마 앞쪽으로는 나오지 않음)
+  b.push(); b.translate(0, 0.74, -0.14); b.scale(0.66, 0.52, 0.50); b.addSphere(1.0, 10, 8); b.pop();
 
-  // 앞머리 잔머리/뭉치 (이마 피부가 보이도록 안경 상단 y=0.735보다 확실히 위쪽에 배치!)
-  const bangs: Array<[number, number, number, number, number, number, number]> = [
-    [-0.44, 0.96, 0.28, 0.22, 0.15, 0.18, 22],
-    [-0.22, 1.03, 0.36, 0.22, 0.14, 0.16, 12],
-    [0.0, 1.07, 0.38, 0.15, 0.11, 0.14, 0],
-    [0.22, 1.03, 0.36, 0.22, 0.14, 0.16, -12],
-    [0.44, 0.96, 0.28, 0.22, 0.15, 0.18, -22],
-    // 양옆 삐죽 튀어나온 옆머리 (안경 앞면과 떨어지도록 뒤쪽 z=-0.06 배치)
-    [-0.64, 0.84, -0.06, 0.19, 0.20, 0.22, 34],
-    [0.64, 0.84, -0.06, 0.19, 0.20, 0.22, -34],
-    [-0.58, 1.03, -0.08, 0.17, 0.15, 0.17, 28],
-    [0.58, 1.03, -0.08, 0.17, 0.15, 0.17, -28],
+  // 이마 곡면(addSquishyHead)에 정확히 밀착된 얇은 앞머리 (법선이 곡면을 따라 감싸도록 좌측 ry<0, 우측 ry>0!)
+  // [x, y, z, sx, sy, sz, rz, ry, pitchX]
+  const fittedBangs: Array<[number, number, number, number, number, number, number, number, number]> = [
+    // 좌측 앞머리
+    [-0.36, 0.95, 0.36, 0.17, 0.15, 0.055, 14, -34, -22],
+    // 중앙-좌측 가르마 왼쪽 뭉치
+    [-0.17, 1.00, 0.425, 0.15, 0.13, 0.052, 8, -16, -24],
+    // 중앙-우측 살짝 내려오는 메인 앞머리 뭉치 (2D 캐릭터 특징!)
+    [0.12, 0.975, 0.45, 0.19, 0.155, 0.055, -10, 12, -22],
+    // 우측 앞머리
+    [0.36, 0.95, 0.36, 0.17, 0.15, 0.055, -14, 34, -22],
   ];
-  for (const [x, y, z, sx, sy, sz, rz] of bangs) {
+  for (const [x, y, z, sx, sy, sz, rz, ry, px] of fittedBangs) {
+    b.push();
+    b.translate(x, y, z);
+    b.rotateDeg(ry, 0, 1, 0);
+    b.rotateDeg(rz, 0, 0, 1);
+    b.rotateDeg(px, 1, 0, 0);
+    b.scale(sx, sy, sz);
+    b.addSphere(1.0, 8, 6);
+    b.pop();
+  }
+
+  // 2D 캐릭터 고증: 외곽 실루엣에 살짝 삐죽 나온 잔머리(머리 본체 내부에서 자연스럽게 연결)
+  const silhouetteTufts: Array<[number, number, number, number, number, number, number]> = [
+    // 좌상단 삐죽 솟은 바보털/잔머리 (2D 일러스트 왼쪽 위 실루엣!)
+    [-0.48, 1.07, -0.02, 0.22, 0.10, 0.16, 36],
+    // 우상단 둥근 정수리 볼륨 + 작은 삐죽 잔머리
+    [0.34, 1.12, -0.04, 0.24, 0.12, 0.20, -18],
+    [0.54, 0.98, -0.05, 0.18, 0.10, 0.16, -28],
+    // 양옆 살짝 복슬하게 뻗은 옆머리 끝단
+    [-0.56, 0.82, -0.06, 0.18, 0.16, 0.20, 26],
+    [0.56, 0.82, -0.06, 0.18, 0.16, 0.20, -26],
+  ];
+  for (const [x, y, z, sx, sy, sz, rz] of silhouetteTufts) {
     b.push();
     b.translate(x, y, z);
     b.rotateDeg(rz, 0, 0, 1);
@@ -372,18 +424,18 @@ function buildCeoHairAndTorsoGeometry(): THREE.BufferGeometry {
     b.pop();
   }
 
-  // ---- 1.5. 일자 검은색 직사각형 안경 (이마/앞머리와 완전히 분리된 깔끔한 일자 바!) ----
-  b.setColor(0.02, 0.02, 0.025);
-  // 전면 일자 직사각형 본체 (y=0.545~0.735, 앞머리 하단 y>=0.88과 이마 피부로 뚜렷이 분리)
+  // ---- 1.5. 일자 검은색 직사각형 안경 (얼굴 정면 눈 위치에 딱 밀착된 깔끔한 직사각형 바!) ----
+  b.setColor(0.015, 0.015, 0.02);
+  // 전면 일자 직사각형 본체 (얼굴 표면 z=0.56에 딱 밀착, 얇고 깔끔한 직사각형)
   b.push();
-  b.translate(0, 0.64, 0.59);
-  b.addBox(1.30, 0.19, 0.07);
+  b.translate(0, 0.675, 0.565);
+  b.addBox(1.22, 0.175, 0.055);
   b.pop();
-  // 좌/우 안경다리
-  for (const sx of [-0.62, 0.62]) {
+  // 좌/우 얇은 안경다리 (머리 양옆을 따라 깔끔하게 연결)
+  for (const sx of [-0.59, 0.59]) {
     b.push();
-    b.translate(sx, 0.64, 0.29);
-    b.addBox(0.05, 0.055, 0.58);
+    b.translate(sx, 0.675, 0.27);
+    b.addBox(0.04, 0.05, 0.58);
     b.pop();
   }
 
