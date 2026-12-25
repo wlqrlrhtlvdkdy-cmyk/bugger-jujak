@@ -1,0 +1,11 @@
+name = "bugger-jujak-history"
+main = "src/index.ts"
+compatibility_date = "2025-03-01"
+
+[triggers]
+crons = ["0 */6 * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bugger-jujak-history-db"
+database_id = "adf6d24b-b80a-442b-a3df-fdb7bb5f4374"

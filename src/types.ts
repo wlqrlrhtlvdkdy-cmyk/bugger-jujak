@@ -142,6 +142,31 @@ export interface EliminatedRecord {
   reason?: 'out_of_track' | 'abducted';
 }
 
+export type DrawHistoryStatus = 'in_progress' | 'completed' | 'aborted';
+
+export interface DrawHistorySummary {
+  id: string;
+  startedAt: number;
+  completedAt: number | null;
+  status: DrawHistoryStatus;
+  winnerCount: number;
+  targetDuration: number;
+  participantCount: number;
+  winners: string[];
+  eliminatedCount: number;
+}
+
+export interface DrawHistoryDetail extends DrawHistorySummary {
+  participants: string[];
+  eliminated: string[];
+}
+
+export interface ActiveDrawSession {
+  id: string;
+  token: string;
+  startedAt: number;
+}
+
 export const DEFAULT_PARTICIPANTS: string[] = [
   '스피키1호',
   '네르따라쟁이',

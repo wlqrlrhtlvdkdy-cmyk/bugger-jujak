@@ -36,6 +36,7 @@ export class SetupModal {
     backendName: 'WebGPU' | 'WebGL2',
     onStart: (config: RaceConfig) => void,
     importNotice?: string | null,
+    onOpenHistory?: () => void,
   ): void {
     this.hide();
 
@@ -55,7 +56,9 @@ export class SetupModal {
     backdrop.innerHTML = `
       <div class="setup-card">
         <div class="setup-header">
+          <div class="setup-header-spacer" aria-hidden="true"></div>
           <h1>버거주작기</h1>
+          <button type="button" class="sub-btn history-header-btn" id="btn-open-history">📜 추첨 히스토리</button>
         </div>
 
         <div class="setup-body">
@@ -181,6 +184,10 @@ export class SetupModal {
 
     backdrop.querySelector('#btn-arca-import')!.addEventListener('click', () => {
       this.arcaModal.show();
+    });
+
+    backdrop.querySelector('#btn-open-history')!.addEventListener('click', () => {
+      onOpenHistory?.();
     });
 
     const sampleInput = backdrop.querySelector<HTMLInputElement>('#sample-n')!;

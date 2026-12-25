@@ -4,8 +4,9 @@ import { clamp } from './core/math';
 import { RaceSimulation } from './core/simulation';
 import { RaceRecorder } from './recording/raceRecorder';
 import { RaceWebGPUApp } from './render/webgpuApp';
-import { NameplateMode, RaceConfig } from './types';
+import { ActiveDrawSession, NameplateMode, RaceConfig } from './types';
 import { FinishModal } from './ui/FinishModal';
+import { HistoryModal } from './ui/HistoryModal';
 import { HudOverlay } from './ui/HudOverlay';
 import { SetupModal } from './ui/SetupModal';
 import {
@@ -13,6 +14,13 @@ import {
   filterArcaAuthors,
   payloadToAuthors,
 } from './utils/arcaCommentParser';
+import {
+  abortDrawHistory,
+  abortDrawHistoryBeacon,
+  completeDrawHistory,
+  flushStalePendingDraw,
+  startDrawHistory,
+} from './utils/historyApi';
 
 const FIXED_DT = 1 / 60;
 const HUD_INTERVAL_SEC = 0.065; // ~15Hz DOM 갱신
@@ -25,6 +33,7 @@ class RaceRaffleController {
   private readonly recorder: RaceRecorder;
   private readonly setupModal: SetupModal;
   private readonly finishModal: FinishModal;
+  private readonly historyModal: HistoryModal;
   private readonly hud: HudOverlay;
 
   private sim: RaceSimulation | null = null;
@@ -35,6 +44,13 @@ class RaceRaffleController {
   private paused = false;
   private speedScale = 1;
   private showHud = true;
+
+  // 서버 추첨 히스토리 세션 관리
+  private drawRunSeq = 0;
+  private activeDrawSession: ActiveDrawSession | null = null;
+  private activeDrawStartPromise: Promise<ActiveDrawSession | null> | null = null;
+  private activeDrawFinalized = true;
+  private pendingHistorySync: Promise<unknown> | null = null;
 
   private simAccumulator = 0;
   private hudAccumulator = 0;
@@ -59,6 +75,7 @@ class RaceRaffleController {
     this.app = new RaceWebGPUApp(this.canvas);
     this.setupModal = new SetupModal(modalRoot);
     this.finishModal = new FinishModal(modalRoot);
+    this.historyModal = new HistoryModal(modalRoot);
     this.hud = new HudOverlay(hudRoot, {
       onCycleCamera: () => this.app.cameraDirector.cycleMode(),
       onFocusRacer: (id) => {
@@ -85,6 +102,7 @@ class RaceRaffleController {
   }
 
   async boot(): Promise<void> {
+    void flushStalePendingDraw();
     await this.app.init();
     this.consumeArcaHashImport();
     window.addEventListener('hashchange', () => {
@@ -151,6 +169,7 @@ class RaceRaffleController {
   }
 
   private openSetup(): void {
+    this.abortActiveDraw();
     if (this.recorder.isFinishing) {
       this.recorder.stopAndDownload();
     } else {
@@ -159,6 +178,7 @@ class RaceRaffleController {
     this.inSetup = true;
     this.paused = false;
     this.finishModal.hide();
+    this.historyModal.hide();
     this.hud.setVisible(false);
     this.sound.stopBgm();
     const notice = this.pendingImportNotice;
@@ -170,12 +190,98 @@ class RaceRaffleController {
         void this.startRace(cfg);
       },
       notice,
+      () => { void this.openHistoryModal(); },
     );
+  }
+
+  private async openHistoryModal(): Promise<void> {
+    if (this.pendingHistorySync) {
+      await Promise.race([
+        this.pendingHistorySync.catch(() => undefined),
+        new Promise((resolve) => setTimeout(resolve, 1500)),
+      ]);
+    }
+    this.historyModal.show();
+  }
+
+  private beginDrawHistory(cfg: RaceConfig): void {
+    const seq = ++this.drawRunSeq;
+    this.activeDrawSession = null;
+    this.activeDrawFinalized = false;
+
+    const startPromise = startDrawHistory(
+      cfg.participants,
+      cfg.winnerCount,
+      cfg.targetDuration,
+    ).then((session) => {
+      if (seq === this.drawRunSeq) {
+        this.activeDrawSession = session;
+      }
+      return session;
+    });
+    this.activeDrawStartPromise = startPromise;
+  }
+
+  private completeActiveDraw(sim: RaceSimulation): void {
+    if (this.activeDrawFinalized) return;
+    this.activeDrawFinalized = true;
+
+    const promise = this.activeDrawStartPromise;
+    const immediateSession = this.activeDrawSession;
+    const winners = sim.winners.map((w) => w.name);
+    const eliminated = sim.eliminated.map((e) => e.name);
+
+    this.activeDrawSession = null;
+    this.activeDrawStartPromise = null;
+
+    if (immediateSession) {
+      this.pendingHistorySync = completeDrawHistory(immediateSession, winners, eliminated);
+    } else if (promise) {
+      this.pendingHistorySync = promise.then((session) => {
+        if (session) {
+          return completeDrawHistory(session, winners, eliminated);
+        }
+        return false;
+      });
+    }
+  }
+
+  private abortActiveDraw(): void {
+    if (this.activeDrawFinalized) return;
+    this.activeDrawFinalized = true;
+
+    const promise = this.activeDrawStartPromise;
+    const immediateSession = this.activeDrawSession;
+
+    this.activeDrawSession = null;
+    this.activeDrawStartPromise = null;
+
+    if (immediateSession) {
+      this.pendingHistorySync = abortDrawHistory(immediateSession);
+    } else if (promise) {
+      this.pendingHistorySync = promise.then((session) => {
+        if (session) {
+          return abortDrawHistory(session);
+        }
+        return false;
+      });
+    }
+  }
+
+  private abortActiveDrawOnUnload(): void {
+    if (this.activeDrawFinalized) return;
+    const session = this.activeDrawSession;
+    if (!session) return;
+    this.activeDrawFinalized = true;
+    this.activeDrawSession = null;
+    this.activeDrawStartPromise = null;
+    abortDrawHistoryBeacon(session);
   }
 
   private async startRace(cfg: RaceConfig): Promise<void> {
     if (this.isLoadingRace) return;
     this.isLoadingRace = true;
+    this.abortActiveDraw();
     try {
       if (this.recorder.isFinishing) {
         this.recorder.stopAndDownload();
@@ -203,8 +309,10 @@ class RaceRaffleController {
 
       this.config = nextConfig;
       this.sim = nextSim;
+      this.beginDrawHistory(nextConfig);
       this.setupModal.hide();
       this.finishModal.hide();
+      this.historyModal.hide();
       this.inSetup = false;
       this.paused = false;
       this.sound.setPaused(false);
@@ -305,6 +413,14 @@ class RaceRaffleController {
         this.nextFrameMs = 0;
         this.lastRenderMs = 0;
       }
+    });
+
+    // 추첨 도중 탭 닫기 / 새로고침 / 페이지 이탈 시 '추첨 중단됨'으로 기록
+    window.addEventListener('pagehide', () => {
+      this.abortActiveDrawOnUnload();
+    });
+    window.addEventListener('beforeunload', () => {
+      this.abortActiveDrawOnUnload();
     });
 
     // 마우스 드래그 오빗 + 휠 줌
@@ -413,6 +529,12 @@ class RaceRaffleController {
 
     // 원본 100% 호환 키보드 단축키
     window.addEventListener('keydown', (e) => {
+      if (this.historyModal.isOpen) {
+        if (e.code === 'Escape') {
+          this.historyModal.hide();
+        }
+        return;
+      }
       if (this.inSetup) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -528,6 +650,7 @@ class RaceRaffleController {
 
     let overlayUpdated = false;
     if (sim.phase === 'FINISHED' && !this.finishModal.isOpen) {
+      this.completeActiveDraw(sim);
       this.recorder.markRaceFinished(FINISH_RECORD_TAIL_SEC);
       this.finishModal.show(
         sim,
@@ -535,6 +658,7 @@ class RaceRaffleController {
         {
           onRestart: () => { void this.restartRace(); },
           onOpenSetup: () => this.openSetup(),
+          onOpenHistory: () => { void this.openHistoryModal(); },
           onStopAndSaveRecording: () => this.recorder.stopAndDownload(),
           onRedownloadRecording: () => this.recorder.redownloadLast(),
         },

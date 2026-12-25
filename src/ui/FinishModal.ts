@@ -5,6 +5,7 @@ import { RaceConfig } from '../types';
 export interface FinishModalActions {
   onRestart: () => void;
   onOpenSetup: () => void;
+  onOpenHistory?: () => void;
   onStopAndSaveRecording?: () => void;
   onRedownloadRecording?: () => void;
 }
@@ -80,6 +81,7 @@ export class FinishModal {
           <button type="button" class="action-btn primary" id="fbtn-restart">🔄 바로 다시 추첨 [R]</button>
           <button type="button" class="action-btn" id="fbtn-copy">📋 결과 복사</button>
           <button type="button" class="action-btn" id="fbtn-csv">💾 CSV 저장</button>
+          <button type="button" class="action-btn history-action-btn" id="fbtn-history">📜 추첨 히스토리</button>
           <button type="button" class="action-btn" id="fbtn-setup">⚙ 설정 화면 [ESC]</button>
         </div>
       </div>
@@ -110,6 +112,10 @@ export class FinishModal {
     backdrop.querySelector('#fbtn-setup')!.addEventListener('click', () => {
       this.hide();
       actions.onOpenSetup();
+    });
+
+    backdrop.querySelector('#fbtn-history')!.addEventListener('click', () => {
+      actions.onOpenHistory?.();
     });
 
     const copyBtn = backdrop.querySelector<HTMLButtonElement>('#fbtn-copy')!;
